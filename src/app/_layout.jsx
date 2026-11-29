@@ -21,22 +21,44 @@ export default function RootLayout() {
   return (
     // Swipeable rows need the gesture handler root around the whole app
     <GestureHandlerRootView style={{ flex: 1 }}>
-    <Stack>
-      <Stack.Protected guard={!setupComplete}>
-        <Stack.Screen name="setup" options={{ headerShown: false, gestureEnabled: false }} />
-      </Stack.Protected>
+      <Stack>
+        <Stack.Protected guard={!setupComplete}>
+          <Stack.Screen
+            name="setup"
+            options={{ headerShown: false, gestureEnabled: false }}
+          />
+        </Stack.Protected>
 
-      <Stack.Protected guard={setupComplete}>
-        {/* To remove the title on the top bar */}
-        <Stack.Screen name="(dashboard)" options={{ headerShown: false }} />
-        <Stack.Screen name="settings" options={{ title: "Settings", headerBackButtonDisplayMode: "minimal"}} />
-        {/* Add / edit pantry item, slides up as a sheet */}
-        <Stack.Screen name="pantry-item" options={{ presentation: "modal", headerShown: false }} />
-        {/* New ingredient / new recipe, opened from the Today tab */}
-        <Stack.Screen name="ingredient-new" options={{ presentation: "modal", headerShown: false }} />
-        <Stack.Screen name="recipe-new" options={{ presentation: "modal", headerShown: false }} />
-      </Stack.Protected>
-    </Stack>
+        <Stack.Protected guard={setupComplete}>
+          {/* To remove the title on the top bar */}
+          <Stack.Screen name="(dashboard)" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="settings"
+            options={{
+              title: "Settings",
+              headerBackButtonDisplayMode: "minimal",
+            }}
+          />
+          {/* Add / edit pantry item, slides up as a sheet */}
+          <Stack.Screen
+            name="pantry-item"
+            options={{ presentation: "modal", headerShown: false }}
+          />
+          {/* New ingredient / new recipe, opened from the Today tab */}
+          <Stack.Screen
+            name="ingredient-new"
+            options={{ presentation: "modal", headerShown: false }}
+          />
+          <Stack.Screen
+            name="recipe-new"
+            options={{ presentation: "modal", headerShown: false }}
+          />
+          <Stack.Screen
+            name="recipe-edit"
+            options={{ presentation: "modal", headerShown: false }}
+          />
+        </Stack.Protected>
+      </Stack>
     </GestureHandlerRootView>
   );
 }

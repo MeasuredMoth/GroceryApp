@@ -228,6 +228,7 @@ export default function Index() {
             subtitle="Create, update and organize your personal cookbook."
             buttonLabel="Edit recipes"
             icon={false}
+            onPress={() => router.push("/recipe-edit" as Href)}
           />
         </View>
       </ScrollView>
