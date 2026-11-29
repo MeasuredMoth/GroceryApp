@@ -15,6 +15,7 @@ import {
   AppData,
   applyMealsDone,
   doneKey,
+  Profile,
   removeById,
   upsertById,
 } from "../../data/store/app-data";
@@ -270,4 +271,9 @@ export function undoShoppingTrip(): boolean {
   }));
   regenerateShoppingList(); // brings the list in step with the plan again
   return true;
+}
+
+/**Name and profile picture */
+export function saveProfile(profile: Profile) {
+  appStore.update(() => ({ profile }));
 }

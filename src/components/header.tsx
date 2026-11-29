@@ -46,6 +46,7 @@ export default function Header({
               <Image
                 source={{ uri: profile.avatarUri }}
                 style={styles.avatar}
+                resizeMode="cover"
               />
             ) : (
               <Ionicons

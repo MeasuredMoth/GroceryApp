@@ -1,10 +1,34 @@
 import { Colors } from "@/constants/Colors";
-import { hasNotificationPermission, scheduleTestNotification, setupNotifications } from "@/notifications/notifications";
-import { loadNotificationSettings, saveNotificationSettings } from "@/notifications/notificationSettings";
-import { NotificationSettings, WEEKDAY_NAMES, formatTime } from "@/notifications/planner";
+import {
+  hasNotificationPermission,
+  scheduleTestNotification,
+  setupNotifications,
+} from "@/notifications/notifications";
+import {
+  loadNotificationSettings,
+  saveNotificationSettings,
+} from "@/notifications/notificationSettings";
+import {
+  NotificationSettings,
+  WEEKDAY_NAMES,
+  formatTime,
+} from "@/notifications/planner";
 import { rescheduleNotifications } from "@/notifications/reschedule";
 import { useEffect, useState } from "react";
-import { AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import {
+  AppState,
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from "react-native";
+import { pickProfilePicture } from "../../data/util/profilePicture";
+import { saveProfile, useAppData } from "@/storage/appStore";
+import { Image } from "react-native";
 
 const MINUTES_IN_DAY = 24 * 60;
 
@@ -30,7 +54,13 @@ function daysBeforeLabel(days: number): string {
 }
 
 /** A value with a minus and a plus button on each side. */
-function Stepper({ label, onMinus, onPlus, minusLabel, plusLabel }: {
+function Stepper({
+  label,
+  onMinus,
+  onPlus,
+  minusLabel,
+  plusLabel,
+}: {
   label: string;
   onMinus: () => void;
   onPlus: () => void;
@@ -39,11 +69,21 @@ function Stepper({ label, onMinus, onPlus, minusLabel, plusLabel }: {
 }) {
   return (
     <View style={styles.stepper}>
-      <Pressable style={styles.stepButton} onPress={onMinus} accessibilityRole="button" accessibilityLabel={minusLabel}>
+      <Pressable
+        style={styles.stepButton}
+        onPress={onMinus}
+        accessibilityRole="button"
+        accessibilityLabel={minusLabel}
+      >
         <Text style={styles.stepButtonText}>-</Text>
       </Pressable>
       <Text style={styles.stepperLabel}>{label}</Text>
-      <Pressable style={styles.stepButton} onPress={onPlus} accessibilityRole="button" accessibilityLabel={plusLabel}>
+      <Pressable
+        style={styles.stepButton}
+        onPress={onPlus}
+        accessibilityRole="button"
+        accessibilityLabel={plusLabel}
+      >
         <Text style={styles.stepButtonText}>+</Text>
       </Pressable>
     </View>
@@ -51,11 +91,22 @@ function Stepper({ label, onMinus, onPlus, minusLabel, plusLabel }: {
 }
 
 function refreshSchedule() {
-  rescheduleNotifications().catch((error) => console.warn("Could not schedule notifications", error));
+  rescheduleNotifications().catch((error) =>
+    console.warn("Could not schedule notifications", error),
+  );
 }
 
 export default function SettingsScreen() {
-  const [settings, setSettings] = useState<NotificationSettings>(loadNotificationSettings);
+  const { profile } = useAppData();
+
+  const handleAvatarPress = async () => {
+    const uri = await pickProfilePicture(profile.avatarUri);
+    if (uri) saveProfile({ ...profile, avatarUri: uri });
+  };
+
+  const [settings, setSettings] = useState<NotificationSettings>(
+    loadNotificationSettings,
+  );
   const [permissionAllowed, setPermissionAllowed] = useState(true);
   const [wasDenied, setWasDenied] = useState(false);
   const [testStatus, setTestStatus] = useState("");
@@ -85,13 +136,17 @@ export default function SettingsScreen() {
   }, []);
 
   // Saves a change to one reminder and rebuilds the schedule
-  const update = <K extends keyof NotificationSettings>(key: K, changes: Partial<NotificationSettings[K]>) => {
+  const update = <K extends keyof NotificationSettings>(
+    key: K,
+    changes: Partial<NotificationSettings[K]>,
+  ) => {
     const next = { ...settings, [key]: { ...settings[key], ...changes } };
     setSettings(next);
     saveNotificationSettings(next);
     refreshSchedule();
   };
-  const updateWeekly = (changes: Partial<NotificationSettings["weeklyPlan"]>) => update("weeklyPlan", changes);
+  const updateWeekly = (changes: Partial<NotificationSettings["weeklyPlan"]>) =>
+    update("weeklyPlan", changes);
 
   // Only asks for permission when the user actually turns a reminder on
   const askPermission = async () => {
@@ -109,12 +164,15 @@ export default function SettingsScreen() {
 
   /** Moves a time of day by `minutes`, wrapping past midnight. */
   const shiftTime = (hour: number, minute: number, minutes: number) => {
-    const total = (hour * 60 + minute + minutes + MINUTES_IN_DAY) % MINUTES_IN_DAY;
+    const total =
+      (hour * 60 + minute + minutes + MINUTES_IN_DAY) % MINUTES_IN_DAY;
     return { hour: Math.floor(total / 60), minute: total % 60 };
   };
 
-  const changeTime = (minutes: number) => updateWeekly(shiftTime(weekly.hour, weekly.minute, minutes));
-  const changeExpiryTime = (minutes: number) => update("expiry", shiftTime(expiry.hour, expiry.minute, minutes));
+  const changeTime = (minutes: number) =>
+    updateWeekly(shiftTime(weekly.hour, weekly.minute, minutes));
+  const changeExpiryTime = (minutes: number) =>
+    update("expiry", shiftTime(expiry.hour, expiry.minute, minutes));
 
   const sendTestNotification = async () => {
     if (!(await askPermission())) return;
@@ -125,20 +183,44 @@ export default function SettingsScreen() {
   if (Platform.OS === "web") {
     return (
       <View style={styles.screen}>
-        <Text style={styles.hint}>Notifications are only available in the phone app.</Text>
+        <Text style={styles.hint}>
+          Notifications are only available in the phone app.
+        </Text>
       </View>
     );
   }
 
   return (
     // The automatic inset starts the content below the top bar on iOS, where the bar floats over the screen
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      contentInsetAdjustmentBehavior="automatic"
+    >
+      <Pressable
+        style={styles.avatarButton}
+        onPress={handleAvatarPress}
+        accessibilityRole="button"
+        accessibilityLabel="Change profile picture"
+      >
+        {profile.avatarUri ? (
+          <Image source={{ uri: profile.avatarUri }} style={styles.avatar} />
+        ) : (
+          <Text style={styles.hint}>Tap to pick a profile picture</Text>
+        )}
+      </Pressable>
+
       <Text style={styles.sectionTitle}>Notifications</Text>
 
       {needsPermission && (
         <View style={styles.warning}>
-          <Text style={styles.warningText}>Notifications are turned off for this app on your phone.</Text>
-          <Pressable onPress={() => Linking.openSettings()} accessibilityRole="button">
+          <Text style={styles.warningText}>
+            Notifications are turned off for this app on your phone.
+          </Text>
+          <Pressable
+            onPress={() => Linking.openSettings()}
+            accessibilityRole="button"
+          >
             <Text style={styles.warningLink}>Open phone settings</Text>
           </Pressable>
         </View>
@@ -148,7 +230,9 @@ export default function SettingsScreen() {
         <View style={styles.row}>
           <View style={styles.rowText}>
             <Text style={styles.label}>Weekly planning reminder</Text>
-            <Text style={styles.hint}>A nudge to plan your meals for the week</Text>
+            <Text style={styles.hint}>
+              A nudge to plan your meals for the week
+            </Text>
           </View>
           <Switch
             value={weekly.enabled}
@@ -173,17 +257,32 @@ export default function SettingsScreen() {
                     accessibilityLabel={name}
                     accessibilityState={{ selected }}
                   >
-                    <Text style={[styles.dayText, selected && styles.daySelectedText]}>{name.slice(0, 1)}</Text>
+                    <Text
+                      style={[
+                        styles.dayText,
+                        selected && styles.daySelectedText,
+                      ]}
+                    >
+                      {name.slice(0, 1)}
+                    </Text>
                   </Pressable>
                 );
               })}
             </View>
 
-            <Text style={styles.time}>{WEEKDAY_NAMES[weekly.weekday - 1]} at {formatTime(weekly.hour, weekly.minute)}</Text>
+            <Text style={styles.time}>
+              {WEEKDAY_NAMES[weekly.weekday - 1]} at{" "}
+              {formatTime(weekly.hour, weekly.minute)}
+            </Text>
 
             <View style={styles.timeButtons}>
               {TIME_STEPS.map((step) => (
-                <Pressable key={step.label} style={styles.timeButton} onPress={() => changeTime(step.minutes)} accessibilityRole="button">
+                <Pressable
+                  key={step.label}
+                  style={styles.timeButton}
+                  onPress={() => changeTime(step.minutes)}
+                  accessibilityRole="button"
+                >
                   <Text style={styles.timeButtonText}>{step.label}</Text>
                 </Pressable>
               ))}
@@ -196,7 +295,9 @@ export default function SettingsScreen() {
         <View style={styles.row}>
           <View style={styles.rowText}>
             <Text style={styles.label}>Meal prep reminders</Text>
-            <Text style={styles.hint}>Before each planned meal, so you have time to cook</Text>
+            <Text style={styles.hint}>
+              Before each planned meal, so you have time to cook
+            </Text>
           </View>
           <Switch
             value={mealPrep.enabled}
@@ -209,8 +310,19 @@ export default function SettingsScreen() {
         {mealPrep.enabled && (
           <Stepper
             label={hoursBeforeLabel(mealPrep.hoursBefore)}
-            onMinus={() => update("mealPrep", { hoursBefore: Math.max(0, mealPrep.hoursBefore - 1) })}
-            onPlus={() => update("mealPrep", { hoursBefore: Math.min(MAX_HOURS_BEFORE, mealPrep.hoursBefore + 1) })}
+            onMinus={() =>
+              update("mealPrep", {
+                hoursBefore: Math.max(0, mealPrep.hoursBefore - 1),
+              })
+            }
+            onPlus={() =>
+              update("mealPrep", {
+                hoursBefore: Math.min(
+                  MAX_HOURS_BEFORE,
+                  mealPrep.hoursBefore + 1,
+                ),
+              })
+            }
             minusLabel="1 hour less"
             plusLabel="1 hour more"
           />
@@ -221,7 +333,9 @@ export default function SettingsScreen() {
         <View style={styles.row}>
           <View style={styles.rowText}>
             <Text style={styles.label}>Expiry alerts</Text>
-            <Text style={styles.hint}>When something in your pantry is about to expire</Text>
+            <Text style={styles.hint}>
+              When something in your pantry is about to expire
+            </Text>
           </View>
           <Switch
             value={expiry.enabled}
@@ -235,17 +349,32 @@ export default function SettingsScreen() {
           <>
             <Stepper
               label={daysBeforeLabel(expiry.daysBefore)}
-              onMinus={() => update("expiry", { daysBefore: Math.max(0, expiry.daysBefore - 1) })}
-              onPlus={() => update("expiry", { daysBefore: Math.min(MAX_DAYS_BEFORE, expiry.daysBefore + 1) })}
+              onMinus={() =>
+                update("expiry", {
+                  daysBefore: Math.max(0, expiry.daysBefore - 1),
+                })
+              }
+              onPlus={() =>
+                update("expiry", {
+                  daysBefore: Math.min(MAX_DAYS_BEFORE, expiry.daysBefore + 1),
+                })
+              }
               minusLabel="1 day less"
               plusLabel="1 day more"
             />
 
-            <Text style={styles.time}>at {formatTime(expiry.hour, expiry.minute)}</Text>
+            <Text style={styles.time}>
+              at {formatTime(expiry.hour, expiry.minute)}
+            </Text>
 
             <View style={styles.timeButtons}>
               {TIME_STEPS.map((step) => (
-                <Pressable key={step.label} style={styles.timeButton} onPress={() => changeExpiryTime(step.minutes)} accessibilityRole="button">
+                <Pressable
+                  key={step.label}
+                  style={styles.timeButton}
+                  onPress={() => changeExpiryTime(step.minutes)}
+                  accessibilityRole="button"
+                >
                   <Text style={styles.timeButtonText}>{step.label}</Text>
                 </Pressable>
               ))}
@@ -257,7 +386,11 @@ export default function SettingsScreen() {
       {/* For checking notifications work on a device. Hidden in release builds. */}
       {__DEV__ && (
         <>
-          <Pressable style={styles.testButton} onPress={sendTestNotification} accessibilityRole="button">
+          <Pressable
+            style={styles.testButton}
+            onPress={sendTestNotification}
+            accessibilityRole="button"
+          >
             <Text style={styles.testButtonText}>Send test notification</Text>
           </Pressable>
           {testStatus !== "" && <Text style={styles.hint}>{testStatus}</Text>}
@@ -278,7 +411,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 20,
-    fontWeight: '700',
+    fontWeight: "700",
     color: Colors.primaryDark,
   },
   card: {
@@ -290,8 +423,8 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
   },
   rowText: {
@@ -299,7 +432,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
     color: Colors.textDark,
   },
   hint: {
@@ -307,16 +440,18 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     marginTop: 2,
   },
+  avatarButton: { alignSelf: "center" },
+  avatar: { width: 96, height: 96, borderRadius: 48 },
   days: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    justifyContent: "space-between",
   },
   day: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     backgroundColor: Colors.primarySoft,
   },
   daySelected: {
@@ -324,7 +459,7 @@ const styles = StyleSheet.create({
   },
   dayText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: "600",
     color: Colors.primaryDark,
   },
   daySelectedText: {
@@ -332,49 +467,49 @@ const styles = StyleSheet.create({
   },
   time: {
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
     color: Colors.textDark,
-    textAlign: 'center',
+    textAlign: "center",
   },
   timeButtons: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 8,
   },
   timeButton: {
     flex: 1,
     borderRadius: 12,
     paddingVertical: 10,
-    alignItems: 'center',
+    alignItems: "center",
     backgroundColor: Colors.primarySoft,
   },
   timeButtonText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: "600",
     color: Colors.primaryDark,
   },
   stepper: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
   },
   stepperLabel: {
     flex: 1,
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
     color: Colors.textDark,
-    textAlign: 'center',
+    textAlign: "center",
   },
   stepButton: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     backgroundColor: Colors.primarySoft,
   },
   stepButtonText: {
     fontSize: 20,
-    fontWeight: '700',
+    fontWeight: "700",
     color: Colors.primaryDark,
   },
   warning: {
@@ -389,18 +524,18 @@ const styles = StyleSheet.create({
   },
   warningLink: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: "600",
     color: Colors.primaryDark,
   },
   testButton: {
     backgroundColor: Colors.primary,
     borderRadius: 12,
     paddingVertical: 12,
-    alignItems: 'center',
+    alignItems: "center",
   },
   testButtonText: {
     color: Colors.textOnPrimary,
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
   },
 });
