@@ -63,7 +63,7 @@ export default function MealPlanTab() {
   const [pageWidth, setPageWidth] = useState(0);
   const [pickerFor, setPickerFor] = useState<MEAL_TYPE | null>(null);
   const listRef = useRef<FlatList<Date>>(null);
-  // The meal whose time is being changed, and the day it was tapped on
+  // Meal (and its day) whose time sheet is open
   const [timeFor, setTimeFor] = useState<{ date: Date; meal: Meal } | null>(null);
 
   const date = DAYS[selected];
@@ -110,8 +110,7 @@ export default function MealPlanTab() {
     );
   };
 
-  // Saves the new time for the tapped meal (this day only or every same weekday, from `scope`),
-  // then closes the sheet. Meal reminders reschedule on their own when the plan changes.
+  // Saves the new meal time and closes the sheet.
   const saveTime = (time: string, scope: EditScope) => {
     if (!timeFor) return;
     const { date: d, meal } = timeFor;
@@ -179,7 +178,7 @@ export default function MealPlanTab() {
                   plan={plan}
                   onAdd={setPickerFor}
                   onRemoveItem={(meal, i) => removeItem(item, meal, i)}
-                  // Remembers which meal and day was tapped, which opens the time sheet
+                  // Tapping a time opens the time sheet
                   onEditTime={(meal) => setTimeFor({ date: item, meal })}
                 />
               </ScrollView>
@@ -198,6 +197,8 @@ export default function MealPlanTab() {
 
       <MealTimeModal
         meal={timeFor?.meal ?? null}
+        // Used for the time limits
+        dayMeals={timeFor ? mealsFor(plan, timeFor.date) : []}
         weekday={timeFor ? weekdayOf(timeFor.date) : ""}
         onSave={saveTime}
         onClose={() => setTimeFor(null)}

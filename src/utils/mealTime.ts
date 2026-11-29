@@ -1,20 +1,16 @@
-// Helpers for converting meal times between the formats different parts of the app need.
-// - Saved data: every meal stores its time as a 24-hour "HH:mm" string, e.g. "08:00" or "19:30".
-//   Strings in this format sort correctly as plain text, which is how meals get ordered by time.
-// - Picker: TimePicker works with a JavaScript Date, so the hour and minute can be stepped.
-// - Screen: times are shown in 12-hour form with AM/PM, e.g. "7:30 PM".
+// Meal time helpers. Meals store time as "HH:mm" (24h); the picker uses minutes since
+// midnight (0-1439); the screen shows "h:mm AM/PM".
 
 import dayjs from "dayjs";
+import { Meal } from "../../data/recipe/meal-plan";
 
+export const FIRST_MINUTE = 0; // 12:00 AM
+export const LAST_MINUTE = 24 * 60 - 1; // 11:59 PM
+
+// Pads a number to two digits: 5 -> "05".
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
-/**
- * Turns a saved "HH:mm" time into a Date so the time picker can start from it.
- * Example: "19:30" -> today's date at 7:30 PM.
- * Only the hour and minute matter; the date part is just today and is ignored.
- * Seconds and milliseconds are set to 0. If the hour or minute can't be read
- * (an empty or malformed string), it uses 12 for the hour and 0 for the minute.
- */
+// "HH:mm" -> today's Date at that time. Malformed input becomes 12:00 PM.
 export function timeToDate(time: string): Date {
   const [h, m] = time.split(":").map(Number);
   const d = new Date();
@@ -22,22 +18,39 @@ export function timeToDate(time: string): Date {
   return d;
 }
 
-/**
- * Turns a Date from the time picker back into the "HH:mm" string meals are saved in.
- * Example: 7:05 PM -> "19:05".
- * Uses the 24-hour clock and always pads to two digits, so times stay in the same
- * format and sort correctly. The date part of the Date is ignored.
- */
-export function dateToTime(date: Date): string {
-  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+// "HH:mm" -> minutes since midnight: "13:05" -> 785.
+export function timeToMinutes(time: string): number {
+  const d = timeToDate(time);
+  return d.getHours() * 60 + d.getMinutes();
 }
 
-/**
- * Turns a saved "HH:mm" time into the 12-hour text shown on screen.
- * Examples: "19:30" -> "7:30 PM", "08:00" -> "8:00 AM", "00:15" -> "12:15 AM".
- * Used for the time pills on meal cards and the preview in the time sheet.
- * A malformed string shows as "12:00 PM" (see timeToDate).
- */
+// Minutes since midnight -> "HH:mm": 785 -> "13:05".
+export function minutesToTime(minutes: number): string {
+  const m = clampMinutes(minutes, FIRST_MINUTE, LAST_MINUTE);
+  return `${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`;
+}
+
+// "HH:mm" -> display text: "19:30" -> "7:30 PM".
 export function formatMealTime(time: string): string {
   return dayjs(timeToDate(time)).format("h:mm A");
+}
+
+// Keeps `minutes` within [min, max].
+export function clampMinutes(minutes: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, minutes));
+}
+
+// Earliest and latest allowed time, in minutes since midnight.
+export type TimeBounds = { min: number; max: number };
+
+// Allowed range for a meal: 1 minute after the previous meal to 1 minute before the next.
+// `dayMeals` must be sorted by time (mealsFor does this). min > max means no room.
+export function mealTimeBounds(dayMeals: Meal[], meal: Meal): TimeBounds {
+  const i = dayMeals.findIndex((m) => m.id === meal.id);
+  const prev = i > 0 ? dayMeals[i - 1] : undefined;
+  const next = i >= 0 && i < dayMeals.length - 1 ? dayMeals[i + 1] : undefined;
+  return {
+    min: prev ? timeToMinutes(prev.time) + 1 : FIRST_MINUTE,
+    max: next ? timeToMinutes(next.time) - 1 : LAST_MINUTE,
+  };
 }

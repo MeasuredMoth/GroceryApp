@@ -1,135 +1,184 @@
-// Simple time picker that looks and works the same on iOS, Android and web:
-// up/down buttons for the hour and minute, and a button that switches AM/PM.
-// Plain React Native only, so it needs no native module and works in Expo Go.
+// One scrolling, snapping column of the time picker (iOS Alarm style).
+// Plain React Native, so it works in Expo Go. Disabled rows are grayed out and skipped.
 
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { ComponentRef, useEffect, useRef } from "react";
+import {
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { Colors } from "@/constants/Colors";
 
-export type TimeWheelProps = {
-  value: Date;
-  onChange: (date: Date) => void;
+export const ROW_HEIGHT = 40;
+const VISIBLE_ROWS = 5; // odd, so there's one middle row
+const PADDING = ROW_HEIGHT * Math.floor(VISIBLE_ROWS / 2); // lets the first/last row reach the middle
+
+export type WheelItem = {
+  label: string;
+  disabled?: boolean;
 };
 
-const MINUTE_STEP = 5;
+type Props = {
+  items: WheelItem[];
+  selectedIndex: number;
+  onSelect: (index: number) => void; // called when the wheel settles on a new row
+  width?: number;
+  accessibilityLabel: string;
+};
 
-/** The picker itself: hour and minute steppers plus an AM/PM button. Reports every change through onChange. */
-export default function TimeWheel({ value, onChange }: TimeWheelProps) {
-  const hours = value.getHours(); // 0-23
-  const minutes = value.getMinutes();
-
-  // Keeps hours and minutes in range, so :55 + 5 minutes is :00
-  const set = (h: number, m: number) => {
-    const d = new Date(value);
-    d.setHours(((h % 24) + 24) % 24, ((m % 60) + 60) % 60, 0, 0);
-    onChange(d);
-  };
-
-  const hour12 = hours % 12 === 0 ? 12 : hours % 12;
-  const isPm = hours >= 12;
-
-  // Moves the hour around 1-12 without touching AM/PM (11 -> 12 -> 1 stays AM or PM).
-  // Only the AM/PM button switches between them.
-  const stepHour = (delta: number) => {
-    const h12 = ((hour12 - 1 + delta + 12) % 12) + 1;
-    set((h12 % 12) + (isPm ? 12 : 0), minutes);
-  };
-
-  return (
-    <View style={styles.row}>
-      <Stepper
-        label={String(hour12)}
-        name="hour"
-        onUp={() => stepHour(1)}
-        onDown={() => stepHour(-1)}
-      />
-      <Text style={styles.colon}>:</Text>
-      <Stepper
-        label={String(minutes).padStart(2, "0")}
-        name="minute"
-        onUp={() => set(hours, minutes + MINUTE_STEP)}
-        onDown={() => set(hours, minutes - MINUTE_STEP)}
-      />
-      <Pressable
-        style={styles.ampm}
-        onPress={() => set(hours + 12, minutes)}
-        accessibilityRole="button"
-        accessibilityLabel={isPm ? "Switch to AM" : "Switch to PM"}
-      >
-        <Text style={styles.ampmText}>{isPm ? "PM" : "AM"}</Text>
-      </Pressable>
-    </View>
-  );
+// Returns the closest row to `index` that isn't disabled.
+function nearestEnabled(items: WheelItem[], index: number): number {
+  if (!items[index]?.disabled) return index;
+  for (let d = 1; d < items.length; d++) {
+    if (items[index - d] && !items[index - d].disabled) return index - d;
+    if (items[index + d] && !items[index + d].disabled) return index + d;
+  }
+  return index;
 }
 
-/** One column of the picker: an up arrow, the number, and a down arrow. Used for the hour and the minute. */
-function Stepper({
-  label,
-  name,
-  onUp,
-  onDown,
-}: {
-  label: string;
-  name: string;
-  onUp: () => void;
-  onDown: () => void;
-}) {
+// A single wheel column. The parent controls the selected row.
+export default function TimeWheel({
+  items,
+  selectedIndex,
+  onSelect,
+  width = 72,
+  accessibilityLabel,
+}: Props) {
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const gliding = useRef(false); // true while a flick is still moving
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Scrolls so row `index` is in the middle.
+  const scrollToIndex = (index: number, animated: boolean) => {
+    scrollRef.current?.scrollTo({ y: index * ROW_HEIGHT, animated });
+  };
+
+  // Follow selection changes made by the parent (e.g. a clamped time).
+  useEffect(() => {
+    scrollToIndex(selectedIndex, true);
+  }, [selectedIndex]);
+
+  // Clear the timer on unmount.
+  useEffect(() => () => {
+    if (settleTimer.current) clearTimeout(settleTimer.current);
+  }, []);
+
+  // Picks the row at scroll position `y`, skipping disabled rows, and reports it.
+  const settle = (y: number) => {
+    const raw = Math.round(y / ROW_HEIGHT);
+    const index = nearestEnabled(items, Math.max(0, Math.min(items.length - 1, raw)));
+    scrollToIndex(index, true);
+    if (index !== selectedIndex) onSelect(index);
+  };
+
+  // A flick started gliding; let its end do the settling.
+  const onMomentumBegin = () => {
+    gliding.current = true;
+    if (settleTimer.current) clearTimeout(settleTimer.current);
+  };
+
+  // The glide stopped; settle here.
+  const onMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    gliding.current = false;
+    settle(e.nativeEvent.contentOffset.y);
+  };
+
+  // Finger lifted; settle unless a glide starts (slow drags have no glide).
+  const onDragEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = e.nativeEvent.contentOffset.y;
+    if (settleTimer.current) clearTimeout(settleTimer.current);
+    settleTimer.current = setTimeout(() => {
+      if (!gliding.current) settle(y);
+    }, 80);
+  };
+
   return (
-    <View style={styles.stepper}>
-      <Pressable
-        onPress={onUp}
-        style={styles.arrow}
-        accessibilityRole="button"
-        accessibilityLabel={`Increase ${name}`}
+    <View
+      style={[styles.frame, { width }]}
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityValue={{ text: items[selectedIndex]?.label }}
+      accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+      // Screen-reader swipe: move to the next enabled row up or down.
+      onAccessibilityAction={(e) => {
+        const step = e.nativeEvent.actionName === "increment" ? 1 : -1;
+        for (let i = selectedIndex + step; i >= 0 && i < items.length; i += step) {
+          if (!items[i].disabled) return onSelect(i);
+        }
+      }}
+    >
+      {/* Highlight behind the middle row */}
+      <View pointerEvents="none" style={styles.band} />
+
+      <ScrollView
+        ref={scrollRef}
+        showsVerticalScrollIndicator={false}
+        snapToInterval={ROW_HEIGHT}
+        decelerationRate="fast"
+        contentOffset={{ x: 0, y: selectedIndex * ROW_HEIGHT }}
+        contentContainerStyle={{ paddingVertical: PADDING }}
+        onMomentumScrollBegin={onMomentumBegin}
+        onMomentumScrollEnd={onMomentumEnd}
+        onScrollEndDrag={onDragEnd}
+        // Android can ignore contentOffset, so align again after layout
+        onLayout={() => Platform.OS === "android" && scrollToIndex(selectedIndex, false)}
+        nestedScrollEnabled
       >
-        <Ionicons name="chevron-up" size={26} color={Colors.primaryDark} />
-      </Pressable>
-      <Text style={styles.value}>{label}</Text>
-      <Pressable
-        onPress={onDown}
-        style={styles.arrow}
-        accessibilityRole="button"
-        accessibilityLabel={`Decrease ${name}`}
-      >
-        <Ionicons name="chevron-down" size={26} color={Colors.primaryDark} />
-      </Pressable>
+        {/* One row per item; tapping a row selects it */}
+        {items.map((item, i) => {
+          const selected = i === selectedIndex;
+          return (
+            <Pressable
+              key={item.label}
+              style={styles.row}
+              disabled={item.disabled}
+              // Scrolls to the tapped row and selects it
+              onPress={() => {
+                scrollToIndex(i, true);
+                if (i !== selectedIndex) onSelect(i);
+              }}
+              importantForAccessibility="no"
+            >
+              <Text
+                style={[
+                  styles.label,
+                  selected && styles.labelSelected,
+                  item.disabled && styles.labelDisabled,
+                ]}
+              >
+                {item.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 12,
-    paddingVertical: 8,
-  },
-  stepper: { alignItems: "center", gap: 4 },
-  // Large enough to tap comfortably with a thumb
-  arrow: {
-    width: 56,
-    height: 44,
-    borderRadius: 12,
+  frame: { height: ROW_HEIGHT * VISIBLE_ROWS, overflow: "hidden" },
+  band: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: PADDING,
+    height: ROW_HEIGHT,
+    borderRadius: 10,
     backgroundColor: Colors.primarySoft,
-    alignItems: "center",
-    justifyContent: "center",
   },
-  value: {
-    fontSize: 40,
-    fontWeight: "700",
-    color: Colors.primaryDark,
-    minWidth: 64,
-    textAlign: "center",
+  row: { height: ROW_HEIGHT, alignItems: "center", justifyContent: "center" },
+  label: {
+    fontSize: 20,
+    color: Colors.textMuted,
     fontVariant: ["tabular-nums"],
   },
-  colon: { fontSize: 40, fontWeight: "700", color: Colors.primaryDark },
-  ampm: {
-    marginLeft: 8,
-    borderRadius: 999,
-    backgroundColor: Colors.primaryDark,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  ampmText: { fontSize: 16, fontWeight: "700", color: Colors.textOnPrimary },
+  labelSelected: { fontSize: 24, fontWeight: "700", color: Colors.primaryDark },
+  labelDisabled: { color: Colors.border, textDecorationLine: "line-through" },
 });

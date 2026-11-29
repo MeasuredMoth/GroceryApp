@@ -1,98 +1,83 @@
-// Simple time picker that looks and works the same on iOS, Android and web:
-// up/down buttons for the hour and minute, and a button that switches AM/PM.
-// Plain React Native only, so it needs no native module and works in Expo Go.
+// Wheel time picker (hour, minute, AM/PM). Times outside [min, max] are grayed out
+// and the picker snaps back to the nearest allowed time.
 
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { StyleSheet, Text, View } from "react-native";
+import TimeWheel, { WheelItem } from "@/components/timeWheel";
 import { Colors } from "@/constants/Colors";
+import { clampMinutes, FIRST_MINUTE, LAST_MINUTE } from "@/utils/mealTime";
 
 export type TimePickerProps = {
-  value: Date;
-  onChange: (date: Date) => void;
+  value: number; // minutes since midnight
+  onChange: (minutes: number) => void;
+  min?: number;
+  max?: number;
 };
 
-const MINUTE_STEP = 5;
+// Index 0 is "12" so the row index equals the hour within AM or PM.
+const HOUR_LABELS = ["12", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"];
+const MINUTE_LABELS = Array.from({ length: 60 }, (_, m) => String(m).padStart(2, "0"));
+const PERIOD_LABELS = ["AM", "PM"];
 
-/** The picker itself: hour and minute steppers plus an AM/PM button. Reports every change through onChange. */
-export default function TimePicker({ value, onChange }: TimePickerProps) {
-  const hours = value.getHours(); // 0-23
-  const minutes = value.getMinutes();
+// True if the range [start, end] touches [min, max].
+const overlaps = (start: number, end: number, min: number, max: number) =>
+  start <= max && end >= min;
 
-  // Keeps hours and minutes in range, so :55 + 5 minutes is :00
-  const set = (h: number, m: number) => {
-    const d = new Date(value);
-    d.setHours(((h % 24) + 24) % 24, ((m % 60) + 60) % 60, 0, 0);
-    onChange(d);
+// The time picker. The parent holds the value.
+export default function TimePicker({
+  value,
+  onChange,
+  min = FIRST_MINUTE,
+  max = LAST_MINUTE,
+}: TimePickerProps) {
+  const period = value >= 720 ? 1 : 0; // 0 = AM, 1 = PM
+  const hourIndex = Math.floor(value / 60) % 12;
+  const minute = value % 60;
+
+  // Combines the wheel values into one time, clamped to [min, max].
+  const commit = (p: number, h: number, m: number) => {
+    onChange(clampMinutes(p * 720 + h * 60 + m, min, max));
   };
 
-  const hour12 = hours % 12 === 0 ? 12 : hours % 12;
-  const isPm = hours >= 12;
-
-  // Moves the hour around 1-12 without touching AM/PM (11 -> 12 -> 1 stays AM or PM).
-  // Only the AM/PM button switches between them.
-  const stepHour = (delta: number) => {
-    const h12 = ((hour12 - 1 + delta + 12) % 12) + 1;
-    set((h12 % 12) + (isPm ? 12 : 0), minutes);
-  };
+  // AM/PM rows; disabled if no allowed time falls in that half of the day.
+  const periodItems: WheelItem[] = PERIOD_LABELS.map((label, p) => ({
+    label,
+    disabled: !overlaps(p * 720, p * 720 + 719, min, max),
+  }));
+  // Hour rows; disabled if no allowed time falls in that hour.
+  const hourItems: WheelItem[] = HOUR_LABELS.map((label, h) => {
+    const start = period * 720 + h * 60;
+    return { label, disabled: !overlaps(start, start + 59, min, max) };
+  });
+  // Minute rows; disabled if that minute is outside [min, max].
+  const minuteItems: WheelItem[] = MINUTE_LABELS.map((label, m) => {
+    const t = period * 720 + hourIndex * 60 + m;
+    return { label, disabled: t < min || t > max };
+  });
 
   return (
     <View style={styles.row}>
-      <Stepper
-        label={String(hour12)}
-        name="hour"
-        onUp={() => stepHour(1)}
-        onDown={() => stepHour(-1)}
+      <TimeWheel
+        items={hourItems}
+        selectedIndex={hourIndex}
+        // New hour, same minute and AM/PM
+        onSelect={(h) => commit(period, h, minute)}
+        accessibilityLabel="Hour"
       />
       <Text style={styles.colon}>:</Text>
-      <Stepper
-        label={String(minutes).padStart(2, "0")}
-        name="minute"
-        onUp={() => set(hours, minutes + MINUTE_STEP)}
-        onDown={() => set(hours, minutes - MINUTE_STEP)}
+      <TimeWheel
+        items={minuteItems}
+        selectedIndex={minute}
+        // New minute, same hour and AM/PM
+        onSelect={(m) => commit(period, hourIndex, m)}
+        accessibilityLabel="Minute"
       />
-      <Pressable
-        style={styles.ampm}
-        onPress={() => set(hours + 12, minutes)}
-        accessibilityRole="button"
-        accessibilityLabel={isPm ? "Switch to AM" : "Switch to PM"}
-      >
-        <Text style={styles.ampmText}>{isPm ? "PM" : "AM"}</Text>
-      </Pressable>
-    </View>
-  );
-}
-
-/** One column of the picker: an up arrow, the number, and a down arrow. Used for the hour and the minute. */
-function Stepper({
-  label,
-  name,
-  onUp,
-  onDown,
-}: {
-  label: string;
-  name: string;
-  onUp: () => void;
-  onDown: () => void;
-}) {
-  return (
-    <View style={styles.stepper}>
-      <Pressable
-        onPress={onUp}
-        style={styles.arrow}
-        accessibilityRole="button"
-        accessibilityLabel={`Increase ${name}`}
-      >
-        <Ionicons name="chevron-up" size={26} color={Colors.primaryDark} />
-      </Pressable>
-      <Text style={styles.value}>{label}</Text>
-      <Pressable
-        onPress={onDown}
-        style={styles.arrow}
-        accessibilityRole="button"
-        accessibilityLabel={`Decrease ${name}`}
-      >
-        <Ionicons name="chevron-down" size={26} color={Colors.primaryDark} />
-      </Pressable>
+      <TimeWheel
+        items={periodItems}
+        selectedIndex={period}
+        // New AM/PM, same hour and minute
+        onSelect={(p) => commit(p, hourIndex, minute)}
+        accessibilityLabel="AM or PM"
+      />
     </View>
   );
 }
@@ -102,34 +87,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 12,
-    paddingVertical: 8,
+    gap: 8,
   },
-  stepper: { alignItems: "center", gap: 4 },
-  // Large enough to tap comfortably with a thumb
-  arrow: {
-    width: 56,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: Colors.primarySoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  value: {
-    fontSize: 40,
-    fontWeight: "700",
-    color: Colors.primaryDark,
-    minWidth: 64,
-    textAlign: "center",
-    fontVariant: ["tabular-nums"],
-  },
-  colon: { fontSize: 40, fontWeight: "700", color: Colors.primaryDark },
-  ampm: {
-    marginLeft: 8,
-    borderRadius: 999,
-    backgroundColor: Colors.primaryDark,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  ampmText: { fontSize: 16, fontWeight: "700", color: Colors.textOnPrimary },
+  colon: { fontSize: 24, fontWeight: "700", color: Colors.primaryDark },
 });

@@ -1,5 +1,4 @@
-// Bottom sheet for changing when a meal is eaten. Opened by tapping the time on a meal card.
-// Like adding food, the change can apply to just this day or to every same weekday.
+// Bottom sheet for changing a meal's time, for this day or every same weekday.
 
 import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
@@ -8,42 +7,75 @@ import { Ionicons } from "@expo/vector-icons";
 import { Colors } from "@/constants/Colors";
 import { ChipRow, FormChip } from "@/components/formChip";
 import TimePicker from "@/components/timePicker";
-import { dateToTime, formatMealTime, timeToDate } from "@/utils/mealTime";
+import {
+  clampMinutes,
+  FIRST_MINUTE,
+  formatMealTime,
+  LAST_MINUTE,
+  mealTimeBounds,
+  minutesToTime,
+  timeToMinutes,
+} from "@/utils/mealTime";
 import { EditScope, Meal } from "../../data/recipe/meal-plan";
 
 type Props = {
   meal: Meal | null; // null = hidden
-  weekday: string; // "Monday", used in the "every Monday" option
+  dayMeals: Meal[]; // the day's meals, used for the time limits
+  weekday: string; // e.g. "Monday"
   onSave: (time: string, scope: EditScope) => void; // time is "HH:mm"
   onClose: () => void;
 };
 
-/** The bottom sheet. Shown while a meal is passed in, hidden when it's null. Tapping the dark background closes it. */
-export default function MealTimeModal({ meal, weekday, onSave, onClose }: Props) {
+// The modal. Visible while `meal` is set; tapping the backdrop closes it.
+export default function MealTimeModal({ meal, dayMeals, weekday, onSave, onClose }: Props) {
   const insets = useSafeAreaInsets();
 
   return (
     <Modal visible={meal !== null} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close" />
       <View style={[styles.sheet, { paddingBottom: 16 + insets.bottom }]}>
-        {/* key gives every opened meal fresh state, starting from its current time */}
+        {/* key resets the state for each meal */}
         {meal && (
-          <SheetContent key={meal.id} meal={meal} weekday={weekday} onSave={onSave} onClose={onClose} />
+          <SheetContent
+            key={meal.id}
+            meal={meal}
+            dayMeals={dayMeals}
+            weekday={weekday}
+            onSave={onSave}
+            onClose={onClose}
+          />
         )}
       </View>
     </Modal>
   );
 }
 
-/**
- * Everything inside the sheet: title, time preview, the TimePicker, the
- * "Just this day" / "Every <weekday>" choice and the Save button.
- * Starts from the meal's current time each time the sheet opens.
- */
-function SheetContent({ meal, weekday, onSave, onClose }: Props & { meal: Meal }) {
-  const [value, setValue] = useState(() => timeToDate(meal.time));
+// Sheet body: allowed range, picker, scope choice and Save button.
+function SheetContent({ meal, dayMeals, weekday, onSave, onClose }: Props & { meal: Meal }) {
+  const [{ min, max }] = useState(() => mealTimeBounds(dayMeals, meal));
+  const noRoom = min > max; // neighbours leave no valid time
+
+  // Start inside the allowed range, in case the saved time is out of order.
+  const [value, setValue] = useState(() =>
+    noRoom ? timeToMinutes(meal.time) : clampMinutes(timeToMinutes(meal.time), min, max),
+  );
   const [scope, setScope] = useState<EditScope>("day");
-  const time = dateToTime(value);
+  const time = minutesToTime(value);
+
+  // Range hint, showing only the limits that exist.
+  const hasMin = min > FIRST_MINUTE;
+  const hasMax = max < LAST_MINUTE;
+  const minText = formatMealTime(minutesToTime(min));
+  const maxText = formatMealTime(minutesToTime(max));
+  const hint = noRoom
+    ? "The meals before and after are too close together to fit this one in between."
+    : hasMin && hasMax
+      ? `Between ${minText} and ${maxText}`
+      : hasMin
+        ? `${minText} or later`
+        : hasMax
+          ? `${maxText} or earlier`
+          : null;
 
   return (
     <>
@@ -54,11 +86,12 @@ function SheetContent({ meal, weekday, onSave, onClose }: Props & { meal: Meal }
         </Pressable>
       </View>
 
-      <Text style={styles.preview}>{formatMealTime(time)}</Text>
+      {hint && <Text style={styles.hint}>{hint}</Text>}
 
-      <TimePicker value={value} onChange={setValue} />
+      {!noRoom && <TimePicker value={value} onChange={setValue} min={min} max={max} />}
 
       <ChipRow>
+        {/* Choose whether the change applies to this day or every same weekday */}
         <FormChip label="Just this day" active={scope === "day"} onPress={() => setScope("day")} />
         <FormChip
           label={`Every ${weekday}`}
@@ -67,8 +100,15 @@ function SheetContent({ meal, weekday, onSave, onClose }: Props & { meal: Meal }
         />
       </ChipRow>
 
-      <Pressable style={styles.save} onPress={() => onSave(time, scope)} accessibilityRole="button">
-        <Text style={styles.saveText}>Save time</Text>
+      <Pressable
+        style={[styles.save, noRoom && styles.saveDisabled]}
+        disabled={noRoom}
+        // Sends the new time and scope to the screen
+        onPress={() => onSave(time, scope)}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: noRoom }}
+      >
+        <Text style={styles.saveText}>Save {formatMealTime(time)}</Text>
       </Pressable>
     </>
   );
@@ -86,12 +126,13 @@ const styles = StyleSheet.create({
   },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   title: { fontSize: 20, fontWeight: "700", color: Colors.primaryDark },
-  preview: { fontSize: 14, color: Colors.textMuted },
+  hint: { fontSize: 14, color: Colors.textMuted },
   save: {
     backgroundColor: Colors.primary,
     borderRadius: 999,
     paddingVertical: 14,
     alignItems: "center",
   },
+  saveDisabled: { opacity: 0.4 },
   saveText: { fontSize: 15, fontWeight: "700", color: Colors.textOnPrimary },
 });
