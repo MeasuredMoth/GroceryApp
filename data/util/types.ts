@@ -94,3 +94,18 @@ export enum MEASUREMENT_TYPE {
   VOLUME = "volume",
   COUNT = "count",
 }
+
+/** What the user wants from their meals. Picked during setup, scales the starter plan's portions. */
+export enum GOAL {
+  MAINTENANCE = "Maintenance",
+  WEIGHT_LOSS = "Weight loss",
+  MUSCLE_GAIN = "Muscle gain",
+}
+
+/** Dietary restriction picked during setup. Filters which recipes the starter plan uses. */
+export enum DIET {
+  NONE = "None",
+  VEGETARIAN = "Vegetarian",
+  VEGAN = "Vegan",
+  KETO = "Keto",
+}

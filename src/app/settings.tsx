@@ -16,6 +16,7 @@ import {
 import { rescheduleNotifications } from "@/notifications/reschedule";
 import { useEffect, useState } from "react";
 import {
+  Alert,
   AppState,
   Linking,
   Platform,
@@ -28,7 +29,7 @@ import {
   View,
 } from "react-native";
 import { pickProfilePicture } from "../../data/util/profilePicture";
-import { saveProfile, useAppData } from "@/storage/appStore";
+import { restartSetup, saveProfile, useAppData } from "@/storage/appStore";
 import { Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -440,6 +441,30 @@ export default function SettingsScreen() {
             <Text style={styles.testButtonText}>Send test notification</Text>
           </Pressable>
           {testStatus !== "" && <Text style={styles.hint}>{testStatus}</Text>}
+
+          {/* TEMPORARY: re-runs the first-launch setup so it can be tested. Remove before release. */}
+          <Pressable
+            style={styles.testButton}
+            onPress={() => {
+              const title = "Run setup again?";
+              const message =
+                "Opens the first-launch setup. Your data stays, and you can keep your current plan on the last step.";
+              // Alert buttons do nothing on web, so the browser's confirm box is used there
+              if (Platform.OS === "web") {
+                if (window.confirm(`${title}
+
+${message}`)) restartSetup();
+                return;
+              }
+              Alert.alert(title, message, [
+                { text: "Cancel", style: "cancel" },
+                { text: "Run setup", onPress: restartSetup },
+              ]);
+            }}
+            accessibilityRole="button"
+          >
+            <Text style={styles.testButtonText}>Run setup again</Text>
+          </Pressable>
         </>
       )}
     </ScrollView>

@@ -31,6 +31,7 @@ import {
   TripRecord,
 } from "../recipe/shopping-list";
 import { isValidServings, Recipe } from "../recipe/recipe";
+import { Preferences } from "../recipe/starter-plan";
 import {
   AISLE,
   INGREDIENT_CATEGORY,
@@ -39,6 +40,8 @@ import {
   RECIPE_CATEGORY,
   UNITS,
   WEEKDAYS,
+  GOAL,
+  DIET,
 } from "../util/types";
 import { isUnit } from "../util/unit";
 import { toDateKey, DateKey } from "../util/util";
@@ -64,6 +67,10 @@ export interface AppData {
   /** The last finished shopping trip, so it can be undone for a while. */
   lastTrip: TripRecord | null;
   profile: Profile;
+  /** False until the first-launch setup is finished. The app shows the setup screen until then. */
+  setupComplete: boolean;
+  /** Goal, diet and meals per day picked during setup. null before setup. */
+  preferences: Preferences | null;
 }
 
 /** Profile and picture on the top right corner */
@@ -101,6 +108,8 @@ export function createAppData(defaults: Defaults): AppData {
     consumed: {},
     lastTrip: null,
     profile: { name: "" },
+    setupComplete: false,
+    preferences: null,
   };
 }
 
@@ -540,6 +549,9 @@ export function sanitizeAppData(
     purchaseHistory: readPurchaseHistory(raw.purchaseHistory),
     lastTrip: readTripRecord(raw.lastTrip),
     profile: readProfile(raw.profile),
+    // Files saved before setup existed have no flag, so those users see setup once
+    setupComplete: raw.setupComplete === true,
+    preferences: readPreferences(raw.preferences),
   };
 }
 
@@ -554,4 +566,18 @@ function readProfile(raw: unknown): Profile {
     name: typeof raw.name === "string" ? raw.name : "",
     avatarUri: isText(raw.avatarUri) ? raw.avatarUri : undefined,
   };
+}
+
+function readPreferences(raw: unknown): Preferences | null {
+  if (!isObject(raw)) return null;
+  const goal = Object.values(GOAL).includes(raw.goal as GOAL)
+    ? (raw.goal as GOAL)
+    : GOAL.MAINTENANCE;
+  const diet = Object.values(DIET).includes(raw.diet as DIET)
+    ? (raw.diet as DIET)
+    : DIET.NONE;
+  const meals = Object.values(MEAL_TYPE).filter(
+    (t) => Array.isArray(raw.meals) && raw.meals.includes(t),
+  );
+  return meals.length > 0 ? { goal, diet, meals } : null;
 }

@@ -124,6 +124,74 @@ export const recipes: Recipe[] = [
     { ingredientId: "granola",  quantity: createQuantity(30,  METRIC_UNIT.GRAM )},
   ], { id: "recipe-protein-yogurt", category: RECIPE_CATEGORY.SNACK }),
 
+  // PLANT-BASED AND LOW-CARB
+  // So every diet picked during setup gets a starter plan (see data/recipe/starter-plan.ts)
+
+  createRecipe("Peanut Butter Oat Bowl", [
+    { ingredientId: "oats", quantity: createQuantity(80, METRIC_UNIT.GRAM) },
+    { ingredientId: "banana", quantity: createQuantity(1, LITERAL_UNIT.PIECE) },
+    { ingredientId: "peanut-butter", quantity: createQuantity(20, METRIC_UNIT.GRAM) },
+    { ingredientId: "blueberries", quantity: createQuantity(50, METRIC_UNIT.GRAM) },
+  ], { id: "recipe-pb-oat-bowl", category: RECIPE_CATEGORY.BREAKFAST }),
+
+  createRecipe("Cheese & Pepper Omelette", [
+    { ingredientId: "eggs", quantity: createQuantity(3, LITERAL_UNIT.PIECE) },
+    { ingredientId: "cheese", quantity: createQuantity(30, METRIC_UNIT.GRAM) },
+    { ingredientId: "bell-pepper", quantity: createQuantity(50, METRIC_UNIT.GRAM) },
+    { ingredientId: "butter", quantity: createQuantity(10, METRIC_UNIT.GRAM) },
+  ], { id: "recipe-cheese-omelette", category: RECIPE_CATEGORY.BREAKFAST }),
+
+  createRecipe("Chickpea Veggie Bowl", [
+    { ingredientId: "chickpeas", quantity: createQuantity(150, METRIC_UNIT.GRAM) },
+    { ingredientId: "rice", quantity: createQuantity(100, METRIC_UNIT.GRAM) },
+    { ingredientId: "bell-pepper", quantity: createQuantity(80, METRIC_UNIT.GRAM) },
+    { ingredientId: "cucumber", quantity: createQuantity(80, METRIC_UNIT.GRAM) },
+    { ingredientId: "olive-oil", quantity: createQuantity(10, METRIC_UNIT.MILILITER) },
+    { ingredientId: "lemon", quantity: createQuantity(0.5, LITERAL_UNIT.PIECE) },
+  ], { id: "recipe-chickpea-bowl", category: RECIPE_CATEGORY.LUNCH }),
+
+  createRecipe("Tuna Salad", [
+    { ingredientId: "canned-tuna", quantity: createQuantity(120, METRIC_UNIT.GRAM) },
+    { ingredientId: "lettuce", quantity: createQuantity(60, METRIC_UNIT.GRAM) },
+    { ingredientId: "cucumber", quantity: createQuantity(80, METRIC_UNIT.GRAM) },
+    { ingredientId: "tomato", quantity: createQuantity(60, METRIC_UNIT.GRAM) },
+    { ingredientId: "olive-oil", quantity: createQuantity(15, METRIC_UNIT.MILILITER) },
+  ], { id: "recipe-tuna-salad", category: RECIPE_CATEGORY.LUNCH }),
+
+  createRecipe("Pasta Pomodoro", [
+    { ingredientId: "pasta", quantity: createQuantity(120, METRIC_UNIT.GRAM) },
+    { ingredientId: "tomato-sauce", quantity: createQuantity(150, METRIC_UNIT.GRAM) },
+    { ingredientId: "onion", quantity: createQuantity(40, METRIC_UNIT.GRAM) },
+    { ingredientId: "olive-oil", quantity: createQuantity(10, METRIC_UNIT.MILILITER) },
+  ], { id: "recipe-pasta-pomodoro", category: RECIPE_CATEGORY.DINNER }),
+
+  createRecipe("Veggie Stir-Fry Rice", [
+    { ingredientId: "rice", quantity: createQuantity(100, METRIC_UNIT.GRAM) },
+    { ingredientId: "broccoli", quantity: createQuantity(100, METRIC_UNIT.GRAM) },
+    { ingredientId: "carrots", quantity: createQuantity(60, METRIC_UNIT.GRAM) },
+    { ingredientId: "peas", quantity: createQuantity(60, METRIC_UNIT.GRAM) },
+    { ingredientId: "soy-sauce", quantity: createQuantity(15, METRIC_UNIT.MILILITER) },
+    { ingredientId: "olive-oil", quantity: createQuantity(10, METRIC_UNIT.MILILITER) },
+  ], { id: "recipe-veggie-stir-fry", category: RECIPE_CATEGORY.DINNER }),
+
+  createRecipe("Salmon & Buttered Broccoli", [
+    { ingredientId: "salmon", quantity: createQuantity(180, METRIC_UNIT.GRAM) },
+    { ingredientId: "broccoli", quantity: createQuantity(150, METRIC_UNIT.GRAM) },
+    { ingredientId: "butter", quantity: createQuantity(15, METRIC_UNIT.GRAM) },
+    { ingredientId: "lemon", quantity: createQuantity(0.5, LITERAL_UNIT.PIECE) },
+  ], { id: "recipe-salmon-broccoli", category: RECIPE_CATEGORY.DINNER }),
+
+  createRecipe("Berries & Yogurt", [
+    { ingredientId: "greek-yogurt", quantity: createQuantity(150, METRIC_UNIT.GRAM) },
+    { ingredientId: "strawberries", quantity: createQuantity(60, METRIC_UNIT.GRAM) },
+  ], { id: "recipe-berries-yogurt", category: RECIPE_CATEGORY.SNACK }),
+
+  createRecipe("Veggie Sticks & Peanut Butter", [
+    { ingredientId: "carrots", quantity: createQuantity(100, METRIC_UNIT.GRAM) },
+    { ingredientId: "cucumber", quantity: createQuantity(100, METRIC_UNIT.GRAM) },
+    { ingredientId: "peanut-butter", quantity: createQuantity(25, METRIC_UNIT.GRAM) },
+  ], { id: "recipe-veggie-sticks", category: RECIPE_CATEGORY.SNACK }),
+
   // DESSERT
 
   createRecipe("Chocolate Mug Cake", [
