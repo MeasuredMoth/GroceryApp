@@ -1,7 +1,12 @@
 // Keeps the app's data in memory, saves every change, and tells the screens when it changed.
 // No Expo or React imports in this file, so it can be unit tested with Jest.
 
-import { AppData, Defaults, sanitizeAppData, serializeAppData } from "./app-data";
+import {
+  AppData,
+  Defaults,
+  sanitizeAppData,
+  serializeAppData,
+} from "./app-data";
 
 /** Where the JSON text lives. The app uses a file, the tests use a variable. */
 export interface StorageBackend {
@@ -27,14 +32,21 @@ export class DataStore {
       const text = this.backend.read();
       if (text !== null) raw = JSON.parse(text);
     } catch (error) {
-      console.warn("Could not read saved data, starting from the defaults", error);
+      console.warn(
+        "Could not read saved data, starting from the defaults",
+        error,
+      );
     }
-     const result = sanitizeAppData(raw, this.defaults);
-const r = raw as any;
-console.log("ingredients saved/kept:", r?.ingredients?.length, result.ingredients.length);
-console.log("pantry saved/kept:", r?.pantry?.length, result.pantry.length);
-console.log("first saved ingredient:", JSON.stringify(r?.ingredients?.[0]));
-return result;
+    const result = sanitizeAppData(raw, this.defaults);
+    const r = raw as any;
+    console.log(
+      "ingredients saved/kept:",
+      r?.ingredients?.length,
+      result.ingredients.length,
+    );
+    console.log("pantry saved/kept:", r?.pantry?.length, result.pantry.length);
+    console.log("first saved ingredient:", JSON.stringify(r?.ingredients?.[0]));
+    return result;
   }
 
   /** The current data. Treat it as read-only and make changes through update(). */

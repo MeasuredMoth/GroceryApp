@@ -40,6 +40,7 @@ import { doneKey } from "../../../data/store/app-data";
 import { setMealsDone, updatePlan, useAppData } from "@/storage/appStore";
 import { MEAL_TYPE } from "../../../data/util/types";
 import { Href, router } from "expo-router";
+import { Image } from "react-native";
 
 //TODO
 //1. Removing the possibility to add ingredients or recipes from the today tab: that can only be possible in the mealplan tab
@@ -74,8 +75,6 @@ const DAYS = buildDays();
 const TODAY_INDEX = 30;
 
 export default function Index() {
-  //  Will be changed with the user's name
-  const userName = "Lorenzo";
   const [pickerFor, setPickerFor] = useState<MEAL_TYPE | null>(null);
 
   const [selected, setSelected] = useState(TODAY_INDEX);
@@ -87,6 +86,9 @@ export default function Index() {
   // Saved on the device and shared with the meal plan tab.
   // Every plan function returns a new Plan, so it can be passed straight to updatePlan.
   const { plan, done } = useAppData();
+
+  //Name and profile picture
+  const { profile } = useAppData();
 
   // Adds a recipe's ingredients to the meal of that type on the selected date.
   // TODO: ask "just this day" or "every <weekday>" instead of always using "day".
@@ -162,7 +164,7 @@ export default function Index() {
             />
           }
           textHeader="Mealock"
-          firstSubheading={`${greetingPhrase}, ${userName}`}
+          firstSubheading={`${greetingPhrase}, ${profile.name}`}
           secondSubheading="Healthy meals. Less waste."
         />
         <View style={{ marginTop: 16 }}>

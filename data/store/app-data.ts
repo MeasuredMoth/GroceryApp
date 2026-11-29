@@ -63,6 +63,13 @@ export interface AppData {
   consumed: ConsumptionLog;
   /** The last finished shopping trip, so it can be undone for a while. */
   lastTrip: TripRecord | null;
+  profile: Profile;
+}
+
+/** Profile and picture on the top right corner */
+export interface Profile {
+  name: string;
+  avatarUri?: string;
 }
 
 /** What a brand new install starts with. */
@@ -93,6 +100,7 @@ export function createAppData(defaults: Defaults): AppData {
     purchaseHistory: {},
     consumed: {},
     lastTrip: null,
+    profile: { name: "" },
   };
 }
 
@@ -531,10 +539,19 @@ export function sanitizeAppData(
     shoppingList: readShoppingList(raw.shoppingList),
     purchaseHistory: readPurchaseHistory(raw.purchaseHistory),
     lastTrip: readTripRecord(raw.lastTrip),
+    profile: readProfile(raw.profile),
   };
 }
 
 /** The text written to disk. */
 export function serializeAppData(data: AppData): string {
   return JSON.stringify({ version: DATA_VERSION, ...data }, null, 2);
+}
+
+function readProfile(raw: unknown): Profile {
+  if (!isObject(raw)) return { name: "" };
+  return {
+    name: typeof raw.name === "string" ? raw.name : "",
+    avatarUri: isText(raw.avatarUri) ? raw.avatarUri : undefined,
+  };
 }
