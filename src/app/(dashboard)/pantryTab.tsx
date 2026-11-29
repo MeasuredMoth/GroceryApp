@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { View, StyleSheet, Pressable, Text } from "react-native";
 import { Href, router } from "expo-router";
-import Animated, { Easing, FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeOut,
+  LinearTransition,
+} from "react-native-reanimated";
 import Header from "@/components/header";
 import IngredientRow from "@/components/ingredientRow";
 import SwipeableRow, { closeOpenRow } from "@/components/swipeableRow";
@@ -16,7 +21,6 @@ import { PantryEntry } from "../../../data/recipe/pantry";
 import PantryResume from "@/components/pantryResume";
 import { INGREDIENT_CATEGORY } from "../../../data/util/types";
 
-
 enum CATEGORIES {
   ALLITEMS = "All items",
   PROTEINS = "Proteins",
@@ -24,20 +28,19 @@ enum CATEGORIES {
   VEGETABLES = "Vegetables",
   DAIRY = "Dairy",
   FRUIT = "Fruit",
-  OTHER = "Other"
+  OTHER = "Other",
 }
 
-const LabelCategories: Record<CATEGORIES | string, INGREDIENT_CATEGORY | null>  = {
-  [CATEGORIES.ALLITEMS]: null,
-  [CATEGORIES.PROTEINS]: INGREDIENT_CATEGORY.PROTEIN,
-  [CATEGORIES.CARBS]: INGREDIENT_CATEGORY.CARB,
-  [CATEGORIES.VEGETABLES]: INGREDIENT_CATEGORY.VEGETABLE,
-  [CATEGORIES.DAIRY]: INGREDIENT_CATEGORY.DAIRY,
-  [CATEGORIES.FRUIT]: INGREDIENT_CATEGORY.FRUIT,
-  [CATEGORIES.OTHER]: INGREDIENT_CATEGORY.OTHER,
-};
-
-//TODO check that when adding a new ingredient and so adding the allowed units, you can only add those units in the pantry
+const LabelCategories: Record<CATEGORIES | string, INGREDIENT_CATEGORY | null> =
+  {
+    [CATEGORIES.ALLITEMS]: null,
+    [CATEGORIES.PROTEINS]: INGREDIENT_CATEGORY.PROTEIN,
+    [CATEGORIES.CARBS]: INGREDIENT_CATEGORY.CARB,
+    [CATEGORIES.VEGETABLES]: INGREDIENT_CATEGORY.VEGETABLE,
+    [CATEGORIES.DAIRY]: INGREDIENT_CATEGORY.DAIRY,
+    [CATEGORIES.FRUIT]: INGREDIENT_CATEGORY.FRUIT,
+    [CATEGORIES.OTHER]: INGREDIENT_CATEGORY.OTHER,
+  };
 
 //TODO check that when adding a new ingredient and so adding the allowed units, you can only add those units in the pantry
 
@@ -45,10 +48,11 @@ type Row = { entry: PantryEntry; ingredient: Ingredient };
 
 // Removed rows fade out quickly, then the rows below glide up. No spring, so nothing bounces.
 const ROW_EXIT = FadeOut.duration(160);
-const ROW_LAYOUT = LinearTransition.duration(240).easing(Easing.out(Easing.cubic));
+const ROW_LAYOUT = LinearTransition.duration(240).easing(
+  Easing.out(Easing.cubic),
+);
 const EXPIRING_SOON_DAYS = 3;
 const MS_PER_DAY = 86_400_000;
-
 
 // Assumes expiresOn is an ISO date string like "2026-11-20".
 // Parsed as a local date so the day count doesn't shift with timezones.
@@ -57,7 +61,9 @@ function daysUntil(isoDate: string): number | null {
   if (!y || !m || !d) return null;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  return Math.round((new Date(y, m - 1, d).getTime() - today.getTime()) / MS_PER_DAY);
+  return Math.round(
+    (new Date(y, m - 1, d).getTime() - today.getTime()) / MS_PER_DAY,
+  );
 }
 
 export default function PantryTab() {
@@ -72,23 +78,25 @@ export default function PantryTab() {
 
   const visible = rows.filter(
     ({ ingredient }) =>
-      (category === CATEGORIES.ALLITEMS || ingredient.ingredientCategory === LabelCategories[category]) &&
+      (category === CATEGORIES.ALLITEMS ||
+        ingredient.ingredientCategory === LabelCategories[category]) &&
       ingredient.name.toLowerCase().includes(search.toLowerCase()),
   );
 
   // Computed from all rows, not `visible`, so search/filters don't change the warning.
-const withExpiry = rows
-  .filter(({ entry }) => entry.expiresOn && entry.quantity.amount > 0)
-  .map(({ entry, ingredient }) => ({
-    name: ingredient.name,
-    daysLeft: daysUntil(entry.expiresOn!),
-  }))
-  .filter((r): r is { name: string; daysLeft: number } => r.daysLeft !== null)
-  .sort((a, b) => a.daysLeft - b.daysLeft);
+  const withExpiry = rows
+    .filter(({ entry }) => entry.expiresOn && entry.quantity.amount > 0)
+    .map(({ entry, ingredient }) => ({
+      name: ingredient.name,
+      daysLeft: daysUntil(entry.expiresOn!),
+    }))
+    .filter((r): r is { name: string; daysLeft: number } => r.daysLeft !== null)
+    .sort((a, b) => a.daysLeft - b.daysLeft);
 
-const expiringSoon = withExpiry.filter((r) => r.daysLeft <= EXPIRING_SOON_DAYS);
-const nextExpiring = withExpiry[0];
-
+  const expiringSoon = withExpiry.filter(
+    (r) => r.daysLeft <= EXPIRING_SOON_DAYS,
+  );
+  const nextExpiring = withExpiry[0];
 
   return (
     <Screen>
@@ -113,13 +121,13 @@ const nextExpiring = withExpiry[0];
         />
       </View>
 
-   <View style={styles.resumeContainer}>
-  <PantryResume
-    totalItems={rows.length}
-    expiringSoonCount={expiringSoon.length}
-    nextExpiring={nextExpiring}
-  />
-</View>
+      <View style={styles.resumeContainer}>
+        <PantryResume
+          totalItems={rows.length}
+          expiringSoonCount={expiringSoon.length}
+          nextExpiring={nextExpiring}
+        />
+      </View>
 
       <SearchAndFilters
         search={search}
@@ -133,20 +141,30 @@ const nextExpiring = withExpiry[0];
 
       {/* Only this scrolls. Swipe a row left for Edit / Remove. */}
       <Animated.FlatList
-        data={visible}
+        data={visible.sort((a, b) =>
+          a.ingredient.name.localeCompare(b.ingredient.name),
+        )}
         keyExtractor={(item) => item.entry.id}
         itemLayoutAnimation={ROW_LAYOUT}
         onScrollBeginDrag={closeOpenRow}
         renderItem={({ item }) => (
           <Animated.View entering={FadeIn.duration(200)} exiting={ROW_EXIT}>
             <SwipeableRow
-              onEdit={() => router.push(`/pantry-item?id=${encodeURIComponent(item.entry.id)}` as Href)}
+              onEdit={() =>
+                router.push(
+                  `/pantry-item?id=${encodeURIComponent(item.entry.id)}` as Href,
+                )
+              }
               onDelete={() => deletePantryEntry(item.entry.id)}
             >
               <IngredientRow
                 title={item.ingredient.name}
                 value={`${item.entry.quantity.amount} ${item.entry.quantity.unit}`}
-                subtitle={item.entry.expiresOn ? `Expires ${item.entry.expiresOn}` : undefined}
+                subtitle={
+                  item.entry.expiresOn
+                    ? `Expires ${item.entry.expiresOn}`
+                    : undefined
+                }
                 badge={item.entry.quantity.amount === 0 ? "OUT" : undefined}
                 onPress={closeOpenRow}
               />

@@ -46,7 +46,6 @@ import { Href, router } from "expo-router";
 
 //the core job is helping someone follow and manage a plan they already have, day by day.
 
-
 // Time given to a meal created from the picker. Meal times become editable later.
 const DEFAULT_TIMES: Record<MEAL_TYPE, string> = {
   Breakfast: "08:00",
@@ -91,7 +90,12 @@ export default function Index() {
 
   // Adds a recipe's ingredients to the meal of that type on the selected date.
   // TODO: ask "just this day" or "every <weekday>" instead of always using "day".
-  const addRecipe = (type: MEAL_TYPE, recipe: Recipe, scope: EditScope, servings: number) => {
+  const addRecipe = (
+    type: MEAL_TYPE,
+    recipe: Recipe,
+    scope: EditScope,
+    servings: number,
+  ) => {
     const items = recipeToItems(recipe, servings);
     updatePlan((p) => {
       const existing = mealsFor(p, date).find((m) => m.type === type);
@@ -150,8 +154,14 @@ export default function Index() {
         showsVerticalScrollIndicator={false}
       >
         <Header
-          icon={<Entypo name="leaf" size={24} color="#2E7D4F" />}
-          textHeader="GroceryMeal"
+          icon={
+            <MaterialCommunityIcons
+              name="leaf-circle-outline"
+              size={35}
+              color="#0d3332"
+            />
+          }
+          textHeader="Mealock"
           firstSubheading={`${greetingPhrase}, ${userName}`}
           secondSubheading="Healthy meals. Less waste."
         />
@@ -166,12 +176,21 @@ export default function Index() {
           <RecipePickerModal
             type={pickerFor}
             weekday={weekdayOf(date)}
-            onPick={(r, scope, servings) => pickerFor && addRecipe(pickerFor, r, scope, servings)}
+            onPick={(r, scope, servings) =>
+              pickerFor && addRecipe(pickerFor, r, scope, servings)
+            }
             onClose={() => setPickerFor(null)}
           />
         </View>
 
-        <View style={{ flexDirection: "row", gap: 16, marginTop: 16 }}>
+        <View
+          style={{
+            flexDirection: "row",
+            gap: 16,
+            marginTop: 16,
+            marginBottom: 15,
+          }}
+        >
           <View style={{ flex: 1 }}>
             <ActionCard
               title="Add ingredient"
