@@ -24,6 +24,7 @@ import { Ingredient } from "../../data/recipe/ingredient";
 import { Plan } from "../../data/recipe/meal-plan";
 import { mergeIntoPantry, PantryEntry } from "../../data/recipe/pantry";
 import { Recipe } from "../../data/recipe/recipe";
+import { Preferences } from "../../data/recipe/starter-plan";
 import { Quantity } from "../../data/recipe/quantity";
 import {
   addManualItem,
@@ -276,4 +277,22 @@ export function undoShoppingTrip(): boolean {
 /**Name and profile picture */
 export function saveProfile(profile: Profile) {
   appStore.update(() => ({ profile }));
+}
+
+/**
+ * Ends the first-launch setup: saves the profile and preferences, and the first plan.
+ * Pass `plan: null` to keep the plan already saved (someone who used the app before setup existed).
+ * Turning setupComplete on unlocks the tabs (see the guard in src/app/_layout.jsx).
+ */
+export function completeSetup(setup: {
+  profile: Profile;
+  preferences: Preferences;
+  plan: Plan | null;
+}) {
+  appStore.update((data) => ({
+    profile: { ...setup.profile, name: setup.profile.name.trim() },
+    preferences: setup.preferences,
+    plan: setup.plan ?? data.plan,
+    setupComplete: true,
+  }));
 }
