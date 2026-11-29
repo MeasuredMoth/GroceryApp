@@ -296,8 +296,11 @@ export function completeSetup(setup: {
     setupComplete: true,
   }));
 }
+<<<<<<< HEAD
 
 /** TEMPORARY, for testing: shows the first-launch setup again. Nothing else is reset. */
 export function restartSetup() {
   appStore.update(() => ({ setupComplete: false }));
 }
+=======
+>>>>>>> bcc2804 (Add first-launch setup flow (#38))
