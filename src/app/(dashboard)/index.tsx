@@ -40,7 +40,6 @@ import { doneKey } from "../../../data/store/app-data";
 import { setMealsDone, updatePlan, useAppData } from "@/storage/appStore";
 import { MEAL_TYPE } from "../../../data/util/types";
 import { Href, router } from "expo-router";
-import { Image } from "react-native";
 
 //TODO
 //1. Removing the possibility to add ingredients or recipes from the today tab: that can only be possible in the mealplan tab
@@ -164,7 +163,11 @@ export default function Index() {
             />
           }
           textHeader="Mealock"
-          firstSubheading={`${greetingPhrase}, ${profile.name}`}
+          firstSubheading={
+            profile.name
+              ? `${greetingPhrase}, ${profile.name}`
+              : `${greetingPhrase}`
+          }
           secondSubheading="Healthy meals. Less waste."
         />
         <View style={{ marginTop: 16 }}>
