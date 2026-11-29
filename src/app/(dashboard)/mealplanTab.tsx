@@ -14,6 +14,7 @@ import DaySelector from "@/components/daySelector";
 import { DayScreen } from "@/components/dayScreen";
 import { closeOpenRow } from "@/components/swipeableRow";
 import RecipePickerModal from "@/components/recipePickerModal";
+import MealTimeModal from "@/components/mealTimeModal";
 import {
   addMeal,
   createMeal,
@@ -32,7 +33,7 @@ import { MEAL_TYPE } from "../../../data/util/types";
 import Entypo from "@expo/vector-icons/Entypo";
 import { FontAwesome } from "@expo/vector-icons";
 
-// Time given to a meal created from the picker. Meal times become editable later.
+// Time given to a meal created from the picker. Tap the time on the card to change it.
 const DEFAULT_TIMES: Record<MEAL_TYPE, string> = {
   Breakfast: "08:00",
   Lunch: "12:30",
@@ -62,6 +63,8 @@ export default function MealPlanTab() {
   const [pageWidth, setPageWidth] = useState(0);
   const [pickerFor, setPickerFor] = useState<MEAL_TYPE | null>(null);
   const listRef = useRef<FlatList<Date>>(null);
+  // The meal whose time is being changed, and the day it was tapped on
+  const [timeFor, setTimeFor] = useState<{ date: Date; meal: Meal } | null>(null);
 
   const date = DAYS[selected];
   const weekStart = selected - (selected % 7);
@@ -105,6 +108,15 @@ export default function MealPlanTab() {
         "day",
       ),
     );
+  };
+
+  // Saves the new time for the tapped meal (this day only or every same weekday, from `scope`),
+  // then closes the sheet. Meal reminders reschedule on their own when the plan changes.
+  const saveTime = (time: string, scope: EditScope) => {
+    if (!timeFor) return;
+    const { date: d, meal } = timeFor;
+    updatePlan((p) => editMeal(p, d, { ...meal, time }, scope));
+    setTimeFor(null);
   };
 
   return (
@@ -167,6 +179,8 @@ export default function MealPlanTab() {
                   plan={plan}
                   onAdd={setPickerFor}
                   onRemoveItem={(meal, i) => removeItem(item, meal, i)}
+                  // Remembers which meal and day was tapped, which opens the time sheet
+                  onEditTime={(meal) => setTimeFor({ date: item, meal })}
                 />
               </ScrollView>
             )}
@@ -180,6 +194,13 @@ export default function MealPlanTab() {
         onPick={addRecipe}
         onPickIngredient={addIngredient}
         onClose={() => setPickerFor(null)}
+      />
+
+      <MealTimeModal
+        meal={timeFor?.meal ?? null}
+        weekday={timeFor ? weekdayOf(timeFor.date) : ""}
+        onSave={saveTime}
+        onClose={() => setTimeFor(null)}
       />
     </Screen>
   );

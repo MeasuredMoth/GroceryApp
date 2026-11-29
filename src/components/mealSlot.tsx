@@ -11,6 +11,7 @@ import IngredientRow from "@/components/ingredientRow";
 import SwipeableRow from "@/components/swipeableRow";
 import { Meal } from "../../data/recipe/meal-plan";
 import { MEAL_TYPE } from "../../data/util/types";
+import { formatMealTime } from "@/utils/mealTime";
 
 // Same timings as the pantry list
 const ROW_EXIT = FadeOut.duration(160);
@@ -45,6 +46,8 @@ type Props = {
   nameOf?: (ingredientId: string) => string;
   done?: boolean;
   onToggleDone?: () => void;
+  // Called when a meal's time is tapped. Omit to show the time as plain text.
+  onEditTime?: (meal: Meal) => void;
 };
 
 export default function MealSlot({
@@ -55,6 +58,7 @@ export default function MealSlot({
   nameOf = (id) => id,
   done,
   onToggleDone,
+  onEditTime,
 }: Props) {
   const icon = ICONS[type];
 
@@ -75,11 +79,32 @@ export default function MealSlot({
         </View>
         <View style={styles.titleBlock}>
           <Text style={[styles.title, done && styles.titleDone]}>{type}</Text>
-          <Text style={styles.sub}>
-            {meals.length
-              ? meals.map((m) => m.time).join(" · ")
-              : "Nothing planned"}
-          </Text>
+          {/* Each meal's time is a tappable pill that opens the time picker */}
+          {meals.length ? (
+            <View style={styles.timeRow}>
+              {meals.map((m) =>
+                onEditTime ? (
+                  <Pressable
+                    key={m.id}
+                    onPress={() => onEditTime(m)}
+                    hitSlop={6}
+                    style={styles.timePill}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Change ${type} time, now ${formatMealTime(m.time)}`}
+                  >
+                    <Ionicons name="time-outline" size={13} color={Colors.primaryDark} />
+                    <Text style={styles.timeText}>{formatMealTime(m.time)}</Text>
+                  </Pressable>
+                ) : (
+                  <Text key={m.id} style={styles.sub}>
+                    {formatMealTime(m.time)}
+                  </Text>
+                ),
+              )}
+            </View>
+          ) : (
+            <Text style={styles.sub}>Nothing planned</Text>
+          )}
         </View>
       </View>
 
@@ -150,6 +175,18 @@ const styles = StyleSheet.create({
   titleBlock: { flex: 1 },
   title: { fontSize: 18, fontWeight: "700", color: Colors.primaryDark },
   sub: { fontSize: 12, color: Colors.textMuted, marginTop: 2 },
+  timeRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 4 },
+  timePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    alignSelf: "flex-start",
+    backgroundColor: Colors.primarySoft,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  timeText: { fontSize: 12, fontWeight: "600", color: Colors.primaryDark },
   check: {
     width: 26,
     height: 26,
