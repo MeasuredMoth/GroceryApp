@@ -24,11 +24,13 @@ import {
   StyleSheet,
   Switch,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { pickProfilePicture } from "../../data/util/profilePicture";
 import { saveProfile, useAppData } from "@/storage/appStore";
 import { Image } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 
 const MINUTES_IN_DAY = 24 * 60;
 
@@ -98,6 +100,18 @@ function refreshSchedule() {
 
 export default function SettingsScreen() {
   const { profile } = useAppData();
+  const [name, setName] = useState(profile.name);
+  const [nameFocused, setNameFocused] = useState(false);
+
+  useEffect(() => {
+    setName(profile.name);
+  }, [profile.name]);
+
+  const saveName = () => {
+    const trimmed = name.trim();
+    setName(trimmed);
+    if (trimmed !== profile.name) saveProfile({ ...profile, name: trimmed });
+  };
 
   const handleAvatarPress = async () => {
     const uri = await pickProfilePicture(profile.avatarUri);
@@ -196,19 +210,51 @@ export default function SettingsScreen() {
       style={styles.screen}
       contentContainerStyle={styles.content}
       contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
     >
-      <Pressable
-        style={styles.avatarButton}
-        onPress={handleAvatarPress}
-        accessibilityRole="button"
-        accessibilityLabel="Change profile picture"
-      >
-        {profile.avatarUri ? (
-          <Image source={{ uri: profile.avatarUri }} style={styles.avatar} />
-        ) : (
-          <Text style={styles.hint}>Tap to pick a profile picture</Text>
-        )}
-      </Pressable>
+      <View style={styles.profile}>
+        <Pressable
+          onPress={handleAvatarPress}
+          accessibilityRole="button"
+          accessibilityLabel="Change profile picture"
+        >
+          <View style={styles.avatar}>
+            {profile.avatarUri ? (
+              <Image
+                source={{ uri: profile.avatarUri }}
+                style={styles.avatarImage}
+              />
+            ) : (
+              <Ionicons name="person" size={44} color={Colors.primaryDark} />
+            )}
+          </View>
+          <View style={styles.cameraBadge}>
+            <Ionicons name="camera" size={14} color={Colors.textOnPrimary} />
+          </View>
+        </Pressable>
+
+        <TextInput
+          style={[styles.nameInput, nameFocused && styles.nameInputFocused]}
+          value={name}
+          onChangeText={setName}
+          onFocus={() => setNameFocused(true)}
+          onBlur={() => {
+            setNameFocused(false);
+            saveName();
+          }}
+          onSubmitEditing={saveName}
+          placeholder="Add your name"
+          placeholderTextColor={Colors.textMuted}
+          maxLength={30}
+          returnKeyType="done"
+          autoCapitalize="words"
+          autoCorrect={false}
+          textAlign="center"
+          selectionColor={Colors.primary}
+          accessibilityLabel="Your name"
+        />
+      </View>
 
       <Text style={styles.sectionTitle}>Notifications</Text>
 
@@ -440,8 +486,53 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     marginTop: 2,
   },
-  avatarButton: { alignSelf: "center" },
-  avatar: { width: 96, height: 96, borderRadius: 48 },
+  profile: {
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 8,
+  },
+  avatar: {
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+    backgroundColor: Colors.primarySoft,
+    borderWidth: 3,
+    borderColor: Colors.card,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden", // clips the photo to the circle
+  },
+  avatarImage: {
+    width: "100%",
+    height: "100%",
+  },
+  cameraBadge: {
+    position: "absolute",
+    right: 0,
+    bottom: 2,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: Colors.primary,
+    borderWidth: 2,
+    borderColor: Colors.background,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  nameInput: {
+    alignSelf: "center",
+    minWidth: 160,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+    fontSize: 22,
+    fontWeight: "700",
+    color: Colors.primaryDark,
+    borderBottomWidth: 1,
+    borderBottomColor: "transparent",
+  },
+  nameInputFocused: {
+    borderBottomColor: Colors.primary,
+  },
   days: {
     flexDirection: "row",
     justifyContent: "space-between",
