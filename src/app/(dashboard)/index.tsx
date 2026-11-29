@@ -224,9 +224,10 @@ export default function Index() {
 
         <View>
           <Banner
-            title="Keep your plan up to date"
-            subtitle="Change a meal, adjust its time, or add a note."
-            buttonLabel="Edit this week"
+            title="Manage your recipes"
+            subtitle="Create, update and organize your personal cookbook."
+            buttonLabel="Edit recipes"
+            icon={false}
           />
         </View>
       </ScrollView>
