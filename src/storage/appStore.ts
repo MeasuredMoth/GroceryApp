@@ -297,10 +297,18 @@ export function completeSetup(setup: {
   }));
 }
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+=======
+>>>>>>> 0140caa (Add first-launch setup flow (#38) (#40))
 
 /** TEMPORARY, for testing: shows the first-launch setup again. Nothing else is reset. */
 export function restartSetup() {
   appStore.update(() => ({ setupComplete: false }));
 }
+<<<<<<< HEAD
 =======
 >>>>>>> bcc2804 (Add first-launch setup flow (#38))
+=======
+>>>>>>> 0cdd889 (Add first-launch setup flow (#38) (#40))
+>>>>>>> 0140caa (Add first-launch setup flow (#38) (#40))
