@@ -96,9 +96,10 @@ export default function MealSlot({
                     <Text style={styles.timeText}>{formatMealTime(m.time)}</Text>
                   </Pressable>
                 ) : (
-                  <Text key={m.id} style={styles.sub}>
-                    {formatMealTime(m.time)}
-                  </Text>
+                  <View key={m.id} style={styles.timePill}>
+                    <Ionicons name="time-outline" size={13} color={Colors.primaryDark} />
+                    <Text style={styles.timeText}>{formatMealTime(m.time)}</Text>
+                  </View>
                 ),
               )}
             </View>

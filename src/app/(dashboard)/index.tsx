@@ -36,7 +36,6 @@ import { Card } from "@/components/card";
 import { DayScreen } from "@/components/dayScreen";
 import { Banner } from "@/components/bannerWithButton";
 import RecipePickerModal from "@/components/recipePickerModal";
-import MealTimeModal from "@/components/mealTimeModal";
 import { doneKey } from "../../../data/store/app-data";
 import { setMealsDone, updatePlan, useAppData } from "@/storage/appStore";
 import { MEAL_TYPE } from "../../../data/util/types";
@@ -76,8 +75,6 @@ const TODAY_INDEX = 30;
 
 export default function Index() {
   const [pickerFor, setPickerFor] = useState<MEAL_TYPE | null>(null);
-  // Meal whose time sheet is open (null = closed)
-  const [timeFor, setTimeFor] = useState<Meal | null>(null);
 
   const [selected, setSelected] = useState(TODAY_INDEX);
   const [pageWidth, setPageWidth] = useState(0);
@@ -140,14 +137,6 @@ export default function Index() {
     setNotificationStatus("Scheduled! It will appear in 5 seconds.");
   };
 
-  // Saves the new meal time and closes the sheet.
-  const saveTime = (time: string, scope: EditScope) => {
-    if (!timeFor) return;
-    const meal = timeFor;
-    updatePlan((p) => editMeal(p, date, { ...meal, time }, scope));
-    setTimeFor(null);
-  };
-
   const isDone = (m: Meal) => !!done[doneKey(date, m.id)];
 
   const toggleDone = (meals: Meal[]) => {
@@ -187,17 +176,6 @@ export default function Index() {
             plan={plan}
             isDone={isDone}
             onToggleDone={toggleDone}
-            // Tapping a time opens the time sheet
-            onEditTime={setTimeFor}
-          />
-
-          <MealTimeModal
-            meal={timeFor}
-            // Used for the time limits
-            dayMeals={mealsFor(plan, date)}
-            weekday={weekdayOf(date)}
-            onSave={saveTime}
-            onClose={() => setTimeFor(null)}
           />
 
           <RecipePickerModal
