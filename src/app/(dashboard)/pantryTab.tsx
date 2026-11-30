@@ -20,6 +20,7 @@ import { Ingredient } from "../../../data/recipe/ingredient";
 import { PantryEntry } from "../../../data/recipe/pantry";
 import PantryResume from "@/components/pantryResume";
 import PantryFilterSheet from "@/components/pantryFilterSheet";
+import { formatExpiry } from "@/components/formatExpiry";
 import {
   DEFAULT_FILTERS,
   PantryFilters,
@@ -183,7 +184,7 @@ export default function PantryTab() {
                 value={`${item.entry.quantity.amount} ${item.entry.quantity.unit}`}
                 subtitle={
                   item.entry.expiresOn
-                    ? `Expires ${item.entry.expiresOn}`
+                    ? formatExpiry(item.entry.expiresOn)
                     : undefined
                 }
                 badge={item.entry.quantity.amount === 0 ? "OUT" : undefined}

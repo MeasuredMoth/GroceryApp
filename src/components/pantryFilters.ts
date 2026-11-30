@@ -28,14 +28,18 @@ export interface FilterableRow {
 
 // Assumes expiresOn is an ISO date string like "2026-11-20".
 // Parsed as a local date so the day count doesn't shift with timezones.
-export function daysUntil(isoDate: string): number | null {
+export function parseLocalDate(isoDate: string): Date | null {
   const [y, m, d] = isoDate.slice(0, 10).split("-").map(Number);
   if (!y || !m || !d) return null;
+  return new Date(y, m - 1, d);
+}
+
+export function daysUntil(isoDate: string): number | null {
+  const date = parseLocalDate(isoDate);
+  if (!date) return null;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  return Math.round(
-    (new Date(y, m - 1, d).getTime() - today.getTime()) / MS_PER_DAY,
-  );
+  return Math.round((date.getTime() - today.getTime()) / MS_PER_DAY);
 }
 
 /**
