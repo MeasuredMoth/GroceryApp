@@ -96,7 +96,7 @@ export default function MealSlot({
                     <Text style={styles.timeText}>{formatMealTime(m.time)}</Text>
                   </Pressable>
                 ) : (
-                  <View key={m.id} style={styles.timePill}>
+                  <View key={m.id} style={[styles.timePill, styles.timeStatic]}>
                     <Ionicons name="time-outline" size={13} color={Colors.primaryDark} />
                     <Text style={styles.timeText}>{formatMealTime(m.time)}</Text>
                   </View>
@@ -187,6 +187,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
+  timeStatic: { backgroundColor: "transparent", paddingHorizontal: 0 },
   timeText: { fontSize: 12, fontWeight: "600", color: Colors.primaryDark },
   check: {
     width: 26,
