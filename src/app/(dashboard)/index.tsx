@@ -46,7 +46,7 @@ import { Href, router } from "expo-router";
 
 //the core job is helping someone follow and manage a plan they already have, day by day.
 
-// Time given to a meal created from the picker. Meal times become editable later.
+// Time given to a meal created from the picker. Tap the time on the card to change it.
 const DEFAULT_TIMES: Record<MEAL_TYPE, string> = {
   Breakfast: "08:00",
   Lunch: "12:30",
