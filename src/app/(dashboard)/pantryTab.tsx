@@ -19,6 +19,15 @@ import Feather from "@expo/vector-icons/Feather";
 import { Ingredient } from "../../../data/recipe/ingredient";
 import { PantryEntry } from "../../../data/recipe/pantry";
 import PantryResume from "@/components/pantryResume";
+import PantryFilterSheet from "@/components/pantryFilterSheet";
+import {
+  DEFAULT_FILTERS,
+  PantryFilters,
+  applyFilters,
+  countActiveFilters,
+  daysUntil,
+  matchesExpiry,
+} from "@/components/pantryFilters";
 import { INGREDIENT_CATEGORY } from "../../../data/util/types";
 
 enum CATEGORIES {
@@ -51,52 +60,47 @@ const ROW_EXIT = FadeOut.duration(160);
 const ROW_LAYOUT = LinearTransition.duration(240).easing(
   Easing.out(Easing.cubic),
 );
-const EXPIRING_SOON_DAYS = 3;
-const MS_PER_DAY = 86_400_000;
-
-// Assumes expiresOn is an ISO date string like "2026-11-20".
-// Parsed as a local date so the day count doesn't shift with timezones.
-function daysUntil(isoDate: string): number | null {
-  const [y, m, d] = isoDate.slice(0, 10).split("-").map(Number);
-  if (!y || !m || !d) return null;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return Math.round(
-    (new Date(y, m - 1, d).getTime() - today.getTime()) / MS_PER_DAY,
-  );
-}
 
 export default function PantryTab() {
   const { ingredients, pantry } = useAppData();
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("All items");
+  const [category, setCategory] = useState<string>(CATEGORIES.ALLITEMS);
+  const [filters, setFilters] = useState<PantryFilters>(DEFAULT_FILTERS);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const rows: Row[] = pantry.flatMap((entry) => {
     const ingredient = ingredients.find((i) => i.id === entry.ingredientId);
     return ingredient ? [{ entry, ingredient }] : [];
   });
 
-  const visible = rows.filter(
+  // Search + category first; the filter sheet narrows and sorts from here.
+  const matching = rows.filter(
     ({ ingredient }) =>
       (category === CATEGORIES.ALLITEMS ||
         ingredient.ingredientCategory === LabelCategories[category]) &&
       ingredient.name.toLowerCase().includes(search.toLowerCase()),
   );
+  const visible = applyFilters(matching, filters);
+  const activeCount = countActiveFilters(filters);
 
-  // Computed from all rows, not `visible`, so search/filters don't change the warning.
-  const withExpiry = rows
-    .filter(({ entry }) => entry.expiresOn && entry.quantity.amount > 0)
-    .map(({ entry, ingredient }) => ({
-      name: ingredient.name,
-      daysLeft: daysUntil(entry.expiresOn!),
-    }))
-    .filter((r): r is { name: string; daysLeft: number } => r.daysLeft !== null)
-    .sort((a, b) => a.daysLeft - b.daysLeft);
+  // Summary card is computed from all rows, so search/filters don't change it.
+  const expiringSoonCount = rows.filter((row) =>
+    matchesExpiry(row, "soon"),
+  ).length;
+  const nextExpiring = rows
+    .flatMap(({ entry, ingredient }) => {
+      if (!entry.expiresOn || entry.quantity.amount <= 0) return [];
+      const daysLeft = daysUntil(entry.expiresOn);
+      return daysLeft === null ? [] : [{ name: ingredient.name, daysLeft }];
+    })
+    .sort((a, b) => a.daysLeft - b.daysLeft)[0];
 
-  const expiringSoon = withExpiry.filter(
-    (r) => r.daysLeft <= EXPIRING_SOON_DAYS,
-  );
-  const nextExpiring = withExpiry[0];
+  const showExpiring = () => {
+    closeOpenRow();
+    setSearch("");
+    setCategory(CATEGORIES.ALLITEMS);
+    setFilters({ ...DEFAULT_FILTERS, expiry: "soon", sort: "expiry" });
+  };
 
   return (
     <Screen>
@@ -124,26 +128,43 @@ export default function PantryTab() {
       <View style={styles.resumeContainer}>
         <PantryResume
           totalItems={rows.length}
-          expiringSoonCount={expiringSoon.length}
+          expiringSoonCount={expiringSoonCount}
           nextExpiring={nextExpiring}
+          onExpiringPress={showExpiring}
         />
       </View>
 
       <SearchAndFilters
         search={search}
         onSearchChange={setSearch}
-        onFilterPress={() => console.log("Open filters")}
+        onFilterPress={() => {
+          closeOpenRow();
+          setSheetOpen(true);
+        }}
         categories={Object.values(CATEGORIES)}
         category={category}
         onCategoryChange={setCategory}
         placeholder="Search ingredients"
       />
 
+      {activeCount > 0 && (
+        <View style={styles.activeRow}>
+          <Text style={styles.activeText}>
+            {activeCount} {activeCount === 1 ? "filter" : "filters"} active
+          </Text>
+          <Pressable
+            onPress={() => setFilters(DEFAULT_FILTERS)}
+            hitSlop={8}
+            accessibilityRole="button"
+          >
+            <Text style={styles.clearText}>Clear</Text>
+          </Pressable>
+        </View>
+      )}
+
       {/* Only this scrolls. Swipe a row left for Edit / Remove. */}
       <Animated.FlatList
-        data={visible.sort((a, b) =>
-          a.ingredient.name.localeCompare(b.ingredient.name),
-        )}
+        data={visible}
         keyExtractor={(item) => item.entry.id}
         itemLayoutAnimation={ROW_LAYOUT}
         onScrollBeginDrag={closeOpenRow}
@@ -175,6 +196,17 @@ export default function PantryTab() {
         contentContainerStyle={{ padding: 16, gap: 12 }}
         keyboardShouldPersistTaps="handled"
       />
+
+      <PantryFilterSheet
+        visible={sheetOpen}
+        filters={filters}
+        onApply={(next) => {
+          setFilters(next);
+          setSheetOpen(false);
+        }}
+        onClose={() => setSheetOpen(false)}
+        getResultCount={(draft) => applyFilters(matching, draft).length}
+      />
     </Screen>
   );
 }
@@ -192,4 +224,13 @@ const styles = StyleSheet.create({
   addLabel: { color: "white", fontWeight: "600" },
   headerContainer: { paddingHorizontal: 16, paddingBottom: 8 },
   resumeContainer: { paddingHorizontal: 16, paddingBottom: 8 },
+  activeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingTop: 4,
+  },
+  activeText: { fontSize: 13, color: "#737373" },
+  clearText: { fontSize: 13, fontWeight: "600", color: "#0f4d3a" },
 });
