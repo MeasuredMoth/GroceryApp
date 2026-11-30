@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import {
   Alert,
   FlatList,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -27,6 +26,8 @@ import { createQuantity } from "../../data/recipe/quantity";
 import { Recipe } from "../../data/recipe/recipe";
 import { RECIPE_CATEGORY, UNITS } from "../../data/util/types";
 import { DefaultUnit, getPossibleUnitsFromType } from "../../data/util/unit";
+import { Keyboard } from "react-native"; // add to your react-native imports
+import { useEffect } from "react"; // add to your react imports
 
 const MAX_MATCHES = 6;
 
@@ -176,12 +177,18 @@ function RecipeEditor({
   const nameOf = (id: string) =>
     ingredients.find((i) => i.id === id)?.name ?? id;
 
-  const matches = useMemo(() => {
+  const [showAll, setShowAll] = useState(false);
+
+  const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     return ingredients
       .filter((i) => i.name.toLowerCase().includes(query))
-      .slice(0, MAX_MATCHES);
+      .sort((a, b) => a.name.localeCompare(b.name));
   }, [ingredients, search]);
+
+  const matches =
+    showAll || search.trim() !== "" ? filtered : filtered.slice(0, MAX_MATCHES);
+  const hiddenCount = filtered.length - matches.length;
 
   const trimmed = name.trim();
   const duplicateName = recipes.some(
@@ -274,11 +281,24 @@ function RecipeEditor({
       ],
     );
 
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  useEffect(() => {
+    const showEvent =
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent =
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const show = Keyboard.addListener(showEvent, (e) =>
+      setKeyboardHeight(e.endCoordinates.height),
+    );
+    const hide = Keyboard.addListener(hideEvent, () => setKeyboardHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <View style={styles.screen}>
       <View style={styles.titleBar}>
         <Pressable
           onPress={onClose}
@@ -420,22 +440,6 @@ function RecipeEditor({
               value={unit}
               onChange={setUnit}
             />
-
-            <Pressable
-              style={[styles.addButton, !canConfirm && styles.disabled]}
-              onPress={confirmItem}
-              disabled={!canConfirm}
-              accessibilityRole="button"
-            >
-              <Ionicons
-                name={editingIndex === null ? "add" : "checkmark"}
-                size={18}
-                color="white"
-              />
-              <Text style={styles.addButtonText}>
-                {editingIndex === null ? "Add to recipe" : "Update ingredient"}
-              </Text>
-            </Pressable>
           </View>
         ) : (
           <>
@@ -482,6 +486,14 @@ function RecipeEditor({
                   />
                 </Pressable>
               ))}
+              {hiddenCount > 0 && (
+                <Pressable
+                  style={styles.matchRow}
+                  onPress={() => setShowAll(true)}
+                >
+                  <Text style={styles.link}>Show all ({filtered.length})</Text>
+                </Pressable>
+              )}
               {matches.length === 0 && (
                 <Text style={[styles.muted, { padding: 14 }]}>
                   No ingredients match.
@@ -521,20 +533,47 @@ function RecipeEditor({
       </ScrollView>
 
       <View
-        style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}
+        style={[
+          styles.footer,
+          {
+            paddingBottom:
+              keyboardHeight > 0
+                ? keyboardHeight + 12
+                : Math.max(insets.bottom, 12),
+          },
+        ]}
       >
-        <Pressable
-          style={[styles.saveButton, !canSave && styles.disabled]}
-          onPress={save}
-          disabled={!canSave}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !canSave }}
-        >
-          <Ionicons name="checkmark-circle-outline" size={20} color="white" />
-          <Text style={styles.saveButtonText}>Save changes</Text>
-        </Pressable>
+        {chosen && unit ? (
+          <Pressable
+            style={[styles.saveButton, !canConfirm && styles.disabled]}
+            onPress={confirmItem}
+            disabled={!canConfirm}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !canConfirm }}
+          >
+            <Ionicons
+              name={editingIndex === null ? "add" : "checkmark"}
+              size={20}
+              color="white"
+            />
+            <Text style={styles.saveButtonText}>
+              {editingIndex === null ? "Add to recipe" : "Update ingredient"}
+            </Text>
+          </Pressable>
+        ) : (
+          <Pressable
+            style={[styles.saveButton, !canSave && styles.disabled]}
+            onPress={save}
+            disabled={!canSave}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !canSave }}
+          >
+            <Ionicons name="checkmark-circle-outline" size={20} color="white" />
+            <Text style={styles.saveButtonText}>Save changes</Text>
+          </Pressable>
+        )}
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
