@@ -5,6 +5,7 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import Entypo from "@expo/vector-icons/Entypo";
 import AntDesign from "@expo/vector-icons/AntDesign";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SlidingTabBar } from "@/components/slidingTabBar";
 
 const ICON_SIZE = 26;
 
@@ -13,6 +14,7 @@ const DashBoardLayout = () => {
 
   return (
     <Tabs
+      tabBar={(props) => <SlidingTabBar {...props} />}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: Colors.primaryDark,
