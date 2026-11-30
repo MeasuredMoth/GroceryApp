@@ -1,5 +1,12 @@
 import { useRef, useState } from "react";
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  FlatList,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import dayjs from "dayjs";
 import Screen from "@/components/Screen";
 import Header from "@/components/header";
@@ -7,6 +14,7 @@ import DaySelector from "@/components/daySelector";
 import { DayScreen } from "@/components/dayScreen";
 import { closeOpenRow } from "@/components/swipeableRow";
 import RecipePickerModal from "@/components/recipePickerModal";
+import MealTimeModal from "@/components/mealTimeModal";
 import {
   addMeal,
   createMeal,
@@ -23,8 +31,9 @@ import { Recipe, recipeToItems } from "../../../data/recipe/recipe";
 import { updatePlan, useAppData } from "@/storage/appStore";
 import { MEAL_TYPE } from "../../../data/util/types";
 import Entypo from "@expo/vector-icons/Entypo";
+import { FontAwesome } from "@expo/vector-icons";
 
-// Time given to a meal created from the picker. Meal times become editable later.
+// Time given to a meal created from the picker. Tap the time on the card to change it.
 const DEFAULT_TIMES: Record<MEAL_TYPE, string> = {
   Breakfast: "08:00",
   Lunch: "12:30",
@@ -54,6 +63,8 @@ export default function MealPlanTab() {
   const [pageWidth, setPageWidth] = useState(0);
   const [pickerFor, setPickerFor] = useState<MEAL_TYPE | null>(null);
   const listRef = useRef<FlatList<Date>>(null);
+  // Meal (and its day) whose time sheet is open
+  const [timeFor, setTimeFor] = useState<{ date: Date; meal: Meal } | null>(null);
 
   const date = DAYS[selected];
   const weekStart = selected - (selected % 7);
@@ -65,50 +76,77 @@ export default function MealPlanTab() {
     listRef.current?.scrollToIndex({ index, animated: false });
   };
 
-const addItems = (items: PlanItem[], scope: EditScope) => {
-  if (!pickerFor) return;
-  const type = pickerFor;
-  updatePlan((p) => {
-    const existing = mealsFor(p, date).find((m) => m.type === type);
-    return existing
-      ? editMeal(p, date, { ...existing, items: [...existing.items, ...items] }, scope)
-      : addMeal(p, date, createMeal(type, DEFAULT_TIMES[type], items), scope);
-  });
-  setPickerFor(null);
-};
+  const addItems = (items: PlanItem[], scope: EditScope) => {
+    if (!pickerFor) return;
+    const type = pickerFor;
+    updatePlan((p) => {
+      const existing = mealsFor(p, date).find((m) => m.type === type);
+      return existing
+        ? editMeal(
+            p,
+            date,
+            { ...existing, items: [...existing.items, ...items] },
+            scope,
+          )
+        : addMeal(p, date, createMeal(type, DEFAULT_TIMES[type], items), scope);
+    });
+    setPickerFor(null);
+  };
 
-const addRecipe = (recipe: Recipe, scope: EditScope, servings: number) =>
-  addItems(recipeToItems(recipe, servings), scope);
+  const addRecipe = (recipe: Recipe, scope: EditScope, servings: number) =>
+    addItems(recipeToItems(recipe, servings), scope);
 
-const addIngredient = (item: PlanItem, scope: EditScope) => addItems([item], scope);
+  const addIngredient = (item: PlanItem, scope: EditScope) =>
+    addItems([item], scope);
 
   const removeItem = (d: Date, meal: Meal, index: number) => {
     updatePlan((p) =>
-      editMeal(p, d, { ...meal, items: meal.items.filter((_, i) => i !== index) }, "day"),
+      editMeal(
+        p,
+        d,
+        { ...meal, items: meal.items.filter((_, i) => i !== index) },
+        "day",
+      ),
     );
+  };
+
+  // Saves the new meal time and closes the sheet.
+  const saveTime = (time: string, scope: EditScope) => {
+    if (!timeFor) return;
+    const { date: d, meal } = timeFor;
+    updatePlan((p) => editMeal(p, d, { ...meal, time }, scope));
+    setTimeFor(null);
   };
 
   return (
     <Screen>
       <View style={styles.headerContainer}>
         <Header
-          icon={<Entypo name="calendar" size={24} color="#0f4d3a" />}
+          icon={<FontAwesome name="calendar-o" size={24} color="#0d3332" />}
           textHeader="Meal Plan"
           secondSubheading="Swipe between days to see or change your plan."
         />
       </View>
 
-      <DaySelector days={week} selected={selected % 7} onSelect={(i) => goTo(weekStart + i)} />
+      <DaySelector
+        days={week}
+        selected={selected % 7}
+        onSelect={(i) => goTo(weekStart + i)}
+      />
 
       {hasOverride(plan, date) && (
         <Pressable onPress={() => updatePlan((p) => resetDay(p, date))}>
           <Text style={styles.reset}>
-            Changed for this day only. Tap to go back to every {weekdayOf(date)}.
+            Changed for this day only. Tap to go back to every {weekdayOf(date)}
+            .
           </Text>
         </Pressable>
       )}
 
-      <View style={styles.pager} onLayout={(e) => setPageWidth(e.nativeEvent.layout.width)}>
+      <View
+        style={styles.pager}
+        onLayout={(e) => setPageWidth(e.nativeEvent.layout.width)}
+      >
         {pageWidth > 0 && (
           <FlatList
             ref={listRef}
@@ -120,9 +158,15 @@ const addIngredient = (item: PlanItem, scope: EditScope) => addItems([item], sco
             pagingEnabled
             showsHorizontalScrollIndicator={false}
             initialScrollIndex={TODAY_INDEX}
-            getItemLayout={(_, i) => ({ length: pageWidth, offset: pageWidth * i, index: i })}
+            getItemLayout={(_, i) => ({
+              length: pageWidth,
+              offset: pageWidth * i,
+              index: i,
+            })}
             scrollEventThrottle={16}
-            onScroll={(e) => setSelected(Math.round(e.nativeEvent.contentOffset.x / pageWidth))}
+            onScroll={(e) =>
+              setSelected(Math.round(e.nativeEvent.contentOffset.x / pageWidth))
+            }
             renderItem={({ item }) => (
               <ScrollView
                 style={{ width: pageWidth }}
@@ -134,6 +178,8 @@ const addIngredient = (item: PlanItem, scope: EditScope) => addItems([item], sco
                   plan={plan}
                   onAdd={setPickerFor}
                   onRemoveItem={(meal, i) => removeItem(item, meal, i)}
+                  // Tapping a time opens the time sheet
+                  onEditTime={(meal) => setTimeFor({ date: item, meal })}
                 />
               </ScrollView>
             )}
@@ -141,20 +187,34 @@ const addIngredient = (item: PlanItem, scope: EditScope) => addItems([item], sco
         )}
       </View>
 
-   <RecipePickerModal
-  type={pickerFor}
-  weekday={weekdayOf(date)}
-  onPick={addRecipe}
-  onPickIngredient={addIngredient}
-  onClose={() => setPickerFor(null)}
-/>
+      <RecipePickerModal
+        type={pickerFor}
+        weekday={weekdayOf(date)}
+        onPick={addRecipe}
+        onPickIngredient={addIngredient}
+        onClose={() => setPickerFor(null)}
+      />
+
+      <MealTimeModal
+        meal={timeFor?.meal ?? null}
+        // Used for the time limits
+        dayMeals={timeFor ? mealsFor(plan, timeFor.date) : []}
+        weekday={timeFor ? weekdayOf(timeFor.date) : ""}
+        onSave={saveTime}
+        onClose={() => setTimeFor(null)}
+      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   headerContainer: { paddingHorizontal: 16, paddingBottom: 12 },
-  reset: { color: "#0f4d3a", fontSize: 13, paddingHorizontal: 16, paddingTop: 10 },
+  reset: {
+    color: "#0f4d3a",
+    fontSize: 13,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+  },
   pager: { flex: 1, marginTop: 16 },
   page: { paddingHorizontal: 16, paddingBottom: 24 },
 });

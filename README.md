@@ -1,7 +1,7 @@
 
-# Grocery App (Name Pending)
+# Mealock Mobile App
 
-Grocery App is a phone application to streamline the process of creating, and maintaining a weekly or monthly meal plan. Focused on building around buying groceries for your planned meals to reduce food waste and spending.
+Mealock is a phone application to streamline the process of creating and maintaining a weekly or monthly meal plan. Focused on building around buying groceries for your planned meals to reduce food waste and spending.
 
 ## Run Locally
 

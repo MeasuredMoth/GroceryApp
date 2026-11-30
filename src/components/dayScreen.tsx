@@ -16,6 +16,8 @@ interface DayScreenProps {
   onRemoveItem?: (meal: Meal, index: number) => void;
   isDone?: (meal: Meal) => boolean;
   onToggleDone?: (meals: Meal[]) => void;
+  // Called when a meal's time is tapped. Passed down to each MealSlot.
+  onEditTime?: (meal: Meal) => void;
 }
 
 const RELATIVE_LABELS: Record<number, string> = {
@@ -24,7 +26,7 @@ const RELATIVE_LABELS: Record<number, string> = {
   1: "Tomorrow",
 };
 
-export function DayScreen({ date, plan, onAdd, onRemoveItem, isDone, onToggleDone }: DayScreenProps) {
+export function DayScreen({ date, plan, onAdd, onRemoveItem, isDone, onToggleDone, onEditTime }: DayScreenProps) {
   const today = dayjs();
   const d = dayjs(date);
 
@@ -51,6 +53,7 @@ export function DayScreen({ date, plan, onAdd, onRemoveItem, isDone, onToggleDon
   onRemoveItem={onRemoveItem}
   done={!!isDone && slotMeals.length > 0 && slotMeals.every(isDone)}
   onToggleDone={onToggleDone && slotMeals.length > 0 ? () => onToggleDone(slotMeals) : undefined}
+  onEditTime={onEditTime}
 />
   );
 })}

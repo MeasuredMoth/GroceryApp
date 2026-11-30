@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "react-native";
 
 // Same greens used by ActionCard / DayScreen so everything matches.
 const BG = "#E9F5EE";
@@ -12,6 +13,7 @@ interface BannerProps {
   subtitle?: string;
   buttonLabel?: string;
   onPress?: () => void;
+  icon: boolean;
 }
 
 export function Banner({
@@ -19,36 +21,38 @@ export function Banner({
   subtitle = "Change a meal, adjust its time, or add a note.",
   buttonLabel = "Edit this week",
   onPress,
+  icon,
 }: BannerProps) {
   return (
     <View style={styles.card}>
       {/* Soft decorative leaf, echoes the logo. Sits behind the text. */}
-      <Ionicons
-        name="leaf"
-        size={120}
-        color={ACCENT}
-        style={styles.leaf}
-        pointerEvents="none"
+      <Image
+        source={require("../../assets/images/recipes/editRecipeImage.png")}
+        style={styles.illustration}
+        resizeMode="stretch"
       />
-
-      <View style={styles.header}>
-        <View style={styles.iconChip}>
-          <Ionicons name="calendar-outline" size={18} color="white" />
+      <View style={styles.textColumn}>
+        <View style={styles.header}>
+          {icon ? (
+            <View style={styles.iconChip}>
+              <Ionicons name="calendar-outline" size={18} color="white" />
+            </View>
+          ) : null}
+          <Text style={styles.title}>{title}</Text>
         </View>
-        <Text style={styles.title}>{title}</Text>
+
+        <Text style={styles.subtitle}>{subtitle}</Text>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={buttonLabel}
+          onPress={onPress}
+          style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+        >
+          <Ionicons name="create-outline" size={18} color="white" />
+          <Text style={styles.buttonText}>{buttonLabel}</Text>
+        </Pressable>
       </View>
-
-      <Text style={styles.subtitle}>{subtitle}</Text>
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={buttonLabel}
-        onPress={onPress}
-        style={({ pressed }) => [styles.button, pressed && styles.pressed]}
-      >
-        <Ionicons name="create-outline" size={18} color="white" />
-        <Text style={styles.buttonText}>{buttonLabel}</Text>
-      </Pressable>
     </View>
   );
 }
@@ -60,6 +64,11 @@ const styles = StyleSheet.create({
     padding: 18,
     gap: 12,
     overflow: "hidden", // clips the leaf at the corner
+    minHeight: 160,
+  },
+  textColumn: {
+    width: "58%", // leaves the right ~40% for the illustration
+    gap: 8,
   },
   leaf: {
     position: "absolute",
@@ -92,6 +101,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     color: MUTED,
+  },
+  illustration: {
+    position: "absolute",
+    right: -12, // slightly bleeds off the edge for the "tucked in" look
+    bottom: 0,
+    width: "60%",
+    height: "110%",
   },
   button: {
     flexDirection: "row",
