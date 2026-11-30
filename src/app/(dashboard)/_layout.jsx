@@ -25,6 +25,7 @@ const DashBoardLayout = () => {
           height: 56 + insets.bottom,
           paddingBottom: insets.bottom,
           paddingTop: 6,
+          backgroundColor: "transparent",
         },
       }}
     >
