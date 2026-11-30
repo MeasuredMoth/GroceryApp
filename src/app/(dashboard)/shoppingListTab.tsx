@@ -6,6 +6,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   SectionList,
   StyleSheet,
   Text,
@@ -52,6 +53,7 @@ import {
   getPossibleUnitsFromType,
   parseQuantity,
 } from "../../../data/util/unit";
+import { LinearGradient } from "expo-linear-gradient";
 
 // How many days the user can ask the list to cover
 const TIMEFRAMES = [1, 3, 5, 7, 14];
@@ -212,25 +214,38 @@ export default function ShoppingTab() {
             )}
 
             {/* How many days the list covers */}
-            <View style={styles.chips}>
-              {TIMEFRAMES.map((n) => (
-                <Pressable
-                  key={n}
-                  style={[styles.chip, n === days && styles.chipActive]}
-                  onPress={() => setSkipped(regenerateShoppingList(n))}
-                >
-                  <Text
-                    style={[
-                      styles.chipLabel,
-                      n === days && styles.chipLabelActive,
-                    ]}
+            <View>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                style={styles.chipsScroll}
+                contentContainerStyle={styles.chipsRow}
+              >
+                {TIMEFRAMES.map((n) => (
+                  <Pressable
+                    key={n}
+                    style={[styles.chip, n === days && styles.chipActive]}
+                    onPress={() => setSkipped(regenerateShoppingList(n))}
                   >
-                    {n === 1 ? "Today" : `${n} days`}
-                  </Text>
-                </Pressable>
-              ))}
+                    <Text
+                      style={[
+                        styles.chipLabel,
+                        n === days && styles.chipLabelActive,
+                      ]}
+                    >
+                      {n === 1 ? "Today" : `${n} days`}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+              <LinearGradient
+                colors={["rgba(246,248,247,0)", "rgb(246,248,247)"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.fadeRight}
+              />
             </View>
-
             {/* Progress while shopping */}
             <View style={styles.card}>
               <View style={styles.progressTop}>
@@ -678,7 +693,10 @@ const styles = StyleSheet.create({
   listContent: { paddingHorizontal: 16, paddingBottom: 24 },
   top: { gap: 12, paddingBottom: 8 },
 
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chipsScroll: { flexGrow: 0, marginHorizontal: -16 },
+  chipsRow: { flexDirection: "row", gap: 6, paddingHorizontal: 16 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  fadeRight: { position: "absolute", right: -16, top: 0, bottom: 0, width: 32 },
   chip: {
     paddingVertical: 8,
     paddingHorizontal: 14,

@@ -224,7 +224,11 @@ const styles = StyleSheet.create({
   },
   addLabel: { color: "white", fontWeight: "600" },
   headerContainer: { paddingHorizontal: 16, paddingBottom: 8 },
-  resumeContainer: { paddingHorizontal: 16, paddingBottom: 8 },
+  resumeContainer: {
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+    marginBottom: 4,
+  },
   activeRow: {
     flexDirection: "row",
     alignItems: "center",
