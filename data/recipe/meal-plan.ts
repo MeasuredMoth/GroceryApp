@@ -3,23 +3,27 @@ import { DateKey, makeId, toDateKey, pad2 } from "../util/util";
 import { Ingredient, isValidQuantity } from "./ingredient";
 import { Quantity } from "./quantity";
 
-const daysOfWeek = Object.values(WEEKDAYS)
+const daysOfWeek = Object.values(WEEKDAYS);
 
 export const weekdayOf = (d: Date): WEEKDAYS => daysOfWeek[d.getDay()];
 
 /** One line of the plan: "80 g oats". */
 export interface PlanItem {
   ingredientId: string;
-  quantity: Quantity
+  quantity: Quantity;
 }
 
 export interface Meal {
-  id: string; // needed so "just this day" edits can say which meal they mean
-  type: MEAL_TYPE; // two snacks are allowed, so type is not unique
+  id: string;
+  type: MEAL_TYPE; // picks the icon and colour; two snacks are allowed, so it is not unique
+  name?: string; // optional custom name, shown instead of the type
   time: string; // "HH:mm", 24h
   items: PlanItem[];
   note?: string;
 }
+
+/** What to show as the meal's title. */
+export const mealLabel = (m: Meal): string => m.name?.trim() || m.type;
 
 /**
  * Changes for a single date, stored per meal (not as a whole replacement day),
@@ -53,11 +57,12 @@ export function createMeal(
   time: string,
   items: PlanItem[] = [],
   note?: string,
+  name?: string,
 ): Meal {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
     throw new Error(`Invalid time "${time}", expected HH:mm`);
   }
-  return { id: makeId("meal"), type, time, items, note };
+  return { id: makeId("meal"), type, name, time, items, note };
 }
 
 /** Returns an error message, or null if the item is fine. */

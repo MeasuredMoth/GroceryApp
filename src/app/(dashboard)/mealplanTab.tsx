@@ -14,7 +14,7 @@ import DaySelector from "@/components/daySelector";
 import { DayScreen } from "@/components/dayScreen";
 import { closeOpenRow } from "@/components/swipeableRow";
 import RecipePickerModal from "@/components/recipePickerModal";
-import MealTimeModal from "@/components/mealTimeModal";
+import MealSheet, { MealChanges } from "@/components/mealSheet";
 import {
   addMeal,
   createMeal,
@@ -24,13 +24,13 @@ import {
   Meal,
   mealsFor,
   PlanItem,
+  removeMeal,
   resetDay,
   weekdayOf,
 } from "../../../data/recipe/meal-plan";
 import { Recipe, recipeToItems } from "../../../data/recipe/recipe";
 import { updatePlan, useAppData } from "@/storage/appStore";
 import { MEAL_TYPE } from "../../../data/util/types";
-import Entypo from "@expo/vector-icons/Entypo";
 import { FontAwesome } from "@expo/vector-icons";
 
 // Time given to a meal created from the picker. Tap the time on the card to change it.
@@ -61,10 +61,19 @@ export default function MealPlanTab() {
   const { plan } = useAppData();
   const [selected, setSelected] = useState(TODAY_INDEX);
   const [pageWidth, setPageWidth] = useState(0);
-  const [pickerFor, setPickerFor] = useState<MEAL_TYPE | null>(null);
+  // Which slot the recipe/ingredient picker was opened from.
+  // mealId is set when adding to an existing meal, empty for an empty slot.
+  const [pickerFor, setPickerFor] = useState<{
+    type: MEAL_TYPE;
+    mealId?: string;
+  } | null>(null);
+  // Meal (and its day) shown in the meal sheet. isNew = a draft not in the plan yet.
+  const [sheet, setSheet] = useState<{
+    date: Date;
+    meal: Meal;
+    isNew: boolean;
+  } | null>(null);
   const listRef = useRef<FlatList<Date>>(null);
-  // Meal (and its day) whose time sheet is open
-  const [timeFor, setTimeFor] = useState<{ date: Date; meal: Meal } | null>(null);
 
   const date = DAYS[selected];
   const weekStart = selected - (selected % 7);
@@ -78,9 +87,12 @@ export default function MealPlanTab() {
 
   const addItems = (items: PlanItem[], scope: EditScope) => {
     if (!pickerFor) return;
-    const type = pickerFor;
+    const { type, mealId } = pickerFor;
     updatePlan((p) => {
-      const existing = mealsFor(p, date).find((m) => m.type === type);
+      // Add to the meal that was tapped; only create a new one for an empty slot
+      const existing = mealId
+        ? mealsFor(p, date).find((m) => m.id === mealId)
+        : undefined;
       return existing
         ? editMeal(
             p,
@@ -110,12 +122,22 @@ export default function MealPlanTab() {
     );
   };
 
-  // Saves the new meal time and closes the sheet.
-  const saveTime = (time: string, scope: EditScope) => {
-    if (!timeFor) return;
-    const { date: d, meal } = timeFor;
-    updatePlan((p) => editMeal(p, d, { ...meal, time }, scope));
-    setTimeFor(null);
+  // Saves a new meal or the edits to an existing one, then closes the sheet.
+  const saveMeal = (changes: MealChanges, scope: EditScope) => {
+    if (!sheet) return;
+    const { date: d, meal, isNew } = sheet;
+    const next = { ...meal, ...changes };
+    updatePlan((p) =>
+      isNew ? addMeal(p, d, next, scope) : editMeal(p, d, next, scope),
+    );
+    setSheet(null);
+  };
+
+  const deleteMeal = (scope: EditScope) => {
+    if (!sheet) return;
+    const { date: d, meal } = sheet;
+    updatePlan((p) => removeMeal(p, d, meal.id, scope));
+    setSheet(null);
   };
 
   return (
@@ -176,10 +198,25 @@ export default function MealPlanTab() {
                 <DayScreen
                   date={item}
                   plan={plan}
-                  onAdd={setPickerFor}
+                  onAdd={(type, meal) =>
+                    setPickerFor({ type, mealId: meal?.id })
+                  }
                   onRemoveItem={(meal, i) => removeItem(item, meal, i)}
-                  // Tapping a time opens the time sheet
-                  onEditTime={(meal) => setTimeFor({ date: item, meal })}
+                  // The time pill and the "..." button both open the meal sheet
+                  onEditMeal={(meal) =>
+                    setSheet({ date: item, meal, isNew: false })
+                  }
+                  // A new meal starts as a draft and only enters the plan on save
+                  onAddMeal={() =>
+                    setSheet({
+                      date: item,
+                      meal: createMeal(
+                        MEAL_TYPE.SNACK,
+                        DEFAULT_TIMES[MEAL_TYPE.SNACK],
+                      ),
+                      isNew: true,
+                    })
+                  }
                 />
               </ScrollView>
             )}
@@ -188,20 +225,22 @@ export default function MealPlanTab() {
       </View>
 
       <RecipePickerModal
-        type={pickerFor}
+        type={pickerFor?.type ?? null}
         weekday={weekdayOf(date)}
         onPick={addRecipe}
         onPickIngredient={addIngredient}
         onClose={() => setPickerFor(null)}
       />
 
-      <MealTimeModal
-        meal={timeFor?.meal ?? null}
+      <MealSheet
+        meal={sheet?.meal ?? null}
+        isNew={sheet?.isNew ?? false}
         // Used for the time limits
-        dayMeals={timeFor ? mealsFor(plan, timeFor.date) : []}
-        weekday={timeFor ? weekdayOf(timeFor.date) : ""}
-        onSave={saveTime}
-        onClose={() => setTimeFor(null)}
+        dayMeals={sheet ? mealsFor(plan, sheet.date) : []}
+        weekday={sheet ? weekdayOf(sheet.date) : ""}
+        onSave={saveMeal}
+        onDelete={deleteMeal}
+        onClose={() => setSheet(null)}
       />
     </Screen>
   );

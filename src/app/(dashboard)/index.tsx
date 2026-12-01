@@ -124,19 +124,6 @@ export default function Index() {
 
   const [notificationStatus, setNotificationStatus] = useState("");
 
-  //TEMPORARY: test button for notifications, remove once real reminders exist
-  const sendTestNotification = async () => {
-    const allowed = await setupNotifications();
-    if (!allowed) {
-      setNotificationStatus(
-        "Notification permission denied. Enable it in Settings.",
-      );
-      return;
-    }
-    await scheduleTestNotification(5);
-    setNotificationStatus("Scheduled! It will appear in 5 seconds.");
-  };
-
   const isDone = (m: Meal) => !!done[doneKey(date, m.id)];
 
   const toggleDone = (meals: Meal[]) => {

@@ -9,7 +9,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Colors } from "@/constants/Colors";
 import IngredientRow from "@/components/ingredientRow";
 import SwipeableRow from "@/components/swipeableRow";
-import { Meal } from "../../data/recipe/meal-plan";
+import { Meal, mealLabel } from "../../data/recipe/meal-plan";
 import { MEAL_TYPE } from "../../data/util/types";
 import { formatMealTime } from "@/utils/mealTime";
 
@@ -19,7 +19,6 @@ const ROW_LAYOUT = LinearTransition.duration(240).easing(
   Easing.out(Easing.cubic),
 );
 
-//Sets the icon and tint for each meal type
 const ICONS: Record<
   MEAL_TYPE,
   { name: keyof typeof Ionicons.glyphMap; bg: string; fg: string }
@@ -37,30 +36,37 @@ const pretty = (s: string) => {
 };
 
 type Props = {
-  type: MEAL_TYPE;
-  meals: Meal[]; // the day's meals of this type (usually 0 or 1)
+  type: MEAL_TYPE; // picks the icon; also the title of an empty slot
+  meal?: Meal; // omit for an empty slot
   onAdd?: () => void;
   onRemoveItem?: (meal: Meal, index: number) => void;
-  // Turns an ingredient id into a display name. Defaults to showing the id
-  // until an ingredient library exists to look names up in.
   nameOf?: (ingredientId: string) => string;
   done?: boolean;
   onToggleDone?: () => void;
-  // Called when a meal's time is tapped. Omit to show the time as plain text.
-  onEditTime?: (meal: Meal) => void;
+  // Opens the meal sheet (name, type, time, delete). Omit to make the card read-only.
+  onEditMeal?: (meal: Meal) => void;
 };
 
 export default function MealSlot({
   type,
-  meals,
+  meal,
   onAdd,
   onRemoveItem,
   nameOf = (id) => id,
   done,
   onToggleDone,
-  onEditTime,
+  onEditMeal,
 }: Props) {
   const icon = ICONS[type];
+  const title = meal ? mealLabel(meal) : type;
+  const seen: Record<string, number> = {};
+
+  const timeContent = meal && (
+    <>
+      <Ionicons name="time-outline" size={13} color={Colors.primaryDark} />
+      <Text style={styles.timeText}>{formatMealTime(meal.time)}</Text>
+    </>
+  );
 
   return (
     <View style={styles.card}>
@@ -78,81 +84,102 @@ export default function MealSlot({
           <Ionicons name={icon.name} size={22} color={icon.fg} />
         </View>
         <View style={styles.titleBlock}>
-          <Text style={[styles.title, done && styles.titleDone]}>{type}</Text>
-          {/* Each meal's time is a tappable pill that opens the time picker */}
-          {meals.length ? (
-            <View style={styles.timeRow}>
-              {meals.map((m) =>
-                onEditTime ? (
-                  <Pressable
-                    key={m.id}
-                    onPress={() => onEditTime(m)}
-                    hitSlop={6}
-                    style={styles.timePill}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Change ${type} time, now ${formatMealTime(m.time)}`}
-                  >
-                    <Ionicons name="time-outline" size={13} color={Colors.primaryDark} />
-                    <Text style={styles.timeText}>{formatMealTime(m.time)}</Text>
-                  </Pressable>
-                ) : (
-                  <View key={m.id} style={[styles.timePill, styles.timeStatic]}>
-                    <Ionicons name="time-outline" size={13} color={Colors.primaryDark} />
-                    <Text style={styles.timeText}>{formatMealTime(m.time)}</Text>
-                  </View>
-                ),
-              )}
-            </View>
+          <Text
+            style={[styles.title, done && styles.titleDone]}
+            numberOfLines={1}
+          >
+            {title}
+          </Text>
+          {meal ? (
+            onEditMeal ? (
+              <Pressable
+                onPress={() => onEditMeal(meal)}
+                hitSlop={6}
+                style={styles.timePill}
+                accessibilityRole="button"
+                accessibilityLabel={`Edit ${title}, now ${formatMealTime(meal.time)}`}
+              >
+                {timeContent}
+              </Pressable>
+            ) : (
+              <View style={[styles.timePill, styles.timeStatic]}>
+                {timeContent}
+              </View>
+            )
           ) : (
             <Text style={styles.sub}>Nothing planned</Text>
           )}
         </View>
+        {meal && onEditMeal && (
+          <Pressable
+            onPress={() => onEditMeal(meal)}
+            hitSlop={10}
+            style={styles.menuButton}
+            accessibilityRole="button"
+            accessibilityLabel={`Edit ${title}`}
+          >
+            <Ionicons
+              name="ellipsis-horizontal"
+              size={20}
+              color={Colors.primaryDark}
+            />
+          </Pressable>
+        )}
       </View>
 
-      <View style={styles.items}>
-  {meals.map((meal) => {
-    const seen: Record<string, number> = {};
-    return meal.items.map((item, index) => {
-      const n = (seen[item.ingredientId] = (seen[item.ingredientId] ?? 0) + 1);
+      {meal && meal.items.length > 0 && (
+        <View style={styles.items}>
+          {meal.items.map((item, index) => {
+            const n = (seen[item.ingredientId] =
+              (seen[item.ingredientId] ?? 0) + 1);
 
-      const row = (
-        <IngredientRow
-          title={pretty(nameOf(item.ingredientId))}
-          value={`${item.quantity.amount} ${item.quantity.unit}`}
-          trailing={
-            onRemoveItem ? (
-              <Pressable onPress={() => onRemoveItem(meal, index)} hitSlop={8}>
-                <Ionicons name="close" size={18} color={Colors.textMuted} />
-              </Pressable>
-            ) : undefined
-          }
-        />
-      );
+            const row = (
+              <IngredientRow
+                title={pretty(nameOf(item.ingredientId))}
+                value={`${item.quantity.amount} ${item.quantity.unit}`}
+                trailing={
+                  onRemoveItem ? (
+                    <Pressable
+                      onPress={() => onRemoveItem(meal, index)}
+                      hitSlop={8}
+                    >
+                      <Ionicons
+                        name="close"
+                        size={18}
+                        color={Colors.textMuted}
+                      />
+                    </Pressable>
+                  ) : undefined
+                }
+              />
+            );
 
-      return (
-        <Animated.View
-          key={`${meal.id}-${item.ingredientId}-${n}`}
-          entering={FadeIn.duration(200)}
-          exiting={ROW_EXIT}
-          layout={ROW_LAYOUT}
-        >
-          {onRemoveItem ? (
-            <SwipeableRow onDelete={() => onRemoveItem(meal, index)}>{row}</SwipeableRow>
-          ) : (
-            row
-          )}
-        </Animated.View>
-      );
-    });
-  })}
-</View>
+            return (
+              <Animated.View
+                key={`${meal.id}-${item.ingredientId}-${n}`}
+                entering={FadeIn.duration(200)}
+                exiting={ROW_EXIT}
+                layout={ROW_LAYOUT}
+              >
+                {onRemoveItem ? (
+                  <SwipeableRow onDelete={() => onRemoveItem(meal, index)}>
+                    {row}
+                  </SwipeableRow>
+                ) : (
+                  row
+                )}
+              </Animated.View>
+            );
+          })}
+        </View>
+      )}
 
-     {onAdd && (
-  <Pressable style={styles.addPill} onPress={onAdd}>
-    <Ionicons name="add" size={18} color="#0f4d3a" />
-    <Text style={styles.addText}>Add recipe or ingredient</Text>
-  </Pressable>
-)}
+      {onAdd && (
+        <Pressable style={styles.addPill} onPress={onAdd}>
+          <Ionicons name="add" size={18} color="#0f4d3a" />
+          <Text style={styles.addText}>Add recipe or ingredient</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -176,7 +203,13 @@ const styles = StyleSheet.create({
   titleBlock: { flex: 1 },
   title: { fontSize: 18, fontWeight: "700", color: Colors.primaryDark },
   sub: { fontSize: 12, color: Colors.textMuted, marginTop: 2 },
-  timeRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 4 },
+  menuButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   timePill: {
     flexDirection: "row",
     alignItems: "center",
@@ -186,6 +219,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 3,
+    marginTop: 4,
   },
   timeStatic: { backgroundColor: "transparent", paddingHorizontal: 0 },
   timeText: { fontSize: 12, fontWeight: "600", color: Colors.primaryDark },
